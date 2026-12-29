@@ -121,7 +121,7 @@ final class Field extends View {
     }
     void lost(){
         boolean used=radio||page==CAL;
-        available=calibrated=radio=false;Arrays.fill(raw,0);
+        available=calibrated=radio=false;Arrays.fill(raw,0);Arrays.fill(axes,0);
         if(used){menu();info("Radio disconnected");}
         invalidate();
     }
@@ -137,6 +137,7 @@ final class Field extends View {
                 if(map[i]<0||map[i]>=64||!host.bank.seen[map[i]])return;
                 mid[map[i]]=Float.parseFloat(parts[k+1]);pos[i]=Float.parseFloat(parts[k+2]);neg[i]=Float.parseFloat(parts[k+3]);
             }
+            if(!RadioChannels.valid(map,mid,pos,neg,host.bank.seen))return;
             calibrated=true;host.reserveSticks(map);
         }catch(NumberFormatException ignore){}
     }
@@ -147,9 +148,7 @@ final class Field extends View {
         }
         if(calibrated&&(radio||page==RADIO)){
             for(int i=0;i<4;i++){
-                float d=raw[map[i]]-mid[map[i]],a=pos[i]-mid[map[i]],b=neg[i]-mid[map[i]];
-                float u=max(-1,min(1,d*a>=0?d/a:-d/b));
-                axes[i]=i==0?(u+1)*.5f:u;
+                axes[i]=RadioChannels.normalized(i,raw[map[i]],mid[map[i]],pos[i],neg[i]);
             }
         }
         if(page!=FLY||freeze)invalidate();
@@ -162,17 +161,12 @@ final class Field extends View {
         else{
             int n=(step-1)/2;
             if(step%2==1){
-                float best=.23f;int axis=-1;
-                for(int k=0;k<64;k++){
-                    boolean taken=false;
-                    for(int j=0;j<n;j++)if(map[j]==k)taken=true;
-                    if(!taken&&abs(raw[k]-mid[k])>best){axis=k;best=abs(raw[k]-mid[k]);}
-                }
-                if(axis<0){info("Hold the requested stick at its endpoint");return;}
+                int axis=RadioChannels.detect(host.bank,mid,map,n);
+                if(axis<0){info(RadioChannels.error(axis));return;}
                 map[n]=axis;pos[n]=raw[axis];
             }else{
                 int axis=map[n];
-                if((raw[axis]-mid[axis])*signum(pos[n]-mid[axis])>-.23f){info("Move the same stick the other way");return;}
+                if((raw[axis]-mid[axis])*signum(pos[n]-mid[axis])>-.12f){info("Move the same stick the other way");return;}
                 neg[n]=raw[axis];
             }
         }
@@ -181,7 +175,7 @@ final class Field extends View {
             StringBuilder v=new StringBuilder();
             for(int i=0;i<4;i++)v.append(map[i]).append(',').append(mid[map[i]]).append(',').append(pos[i]).append(',').append(neg[i]).append(',');
             prefs.edit().putString(host.calibrationKey(),v.toString()).apply();
-            calibrated=true;host.reserveSticks(map);chooseRadio(true);info("TX12 ready");
+            calibrated=true;host.reserveSticks(map);chooseRadio(true);info("Radio ready");
         }
     }
     void color(int c){pen.setColor(c);pen.setStyle(Paint.Style.FILL);pen.setShader(null);}
@@ -244,7 +238,7 @@ final class Field extends View {
         }else cv.drawColor(Hangar.BG);
         float k=garageScale();
         cv.save();cv.translate((w-1280*k)*.5f,(480-720*k)*.5f);cv.scale(k,k);
-        String input=radio?"TX12":"Touch";
+        String input=radio?"Radio":"Touch";
         if(page==BUILD)hangar.editor(painter,input);
         else hangar.home(painter,mode(),id,input,cfg[8],cfg[4],cfg[5]);
         cv.restore();
@@ -284,7 +278,7 @@ final class Field extends View {
     }
     void radioPanel(){
         cv.drawColor(0xf50b1723);
-        big("TX12   /   BLE / USB",36,49,38);button(w-146,26,110,45,page==CAL?"Cancel":"Done",false);
+        big("Radio   /   BLE + USB",36,49,38);button(w-146,26,110,45,page==CAL?"Cancel":"Done",false);
         float x=w*.5f;
         if(page==CAL){
             center("STICK CALIBRATION     /     "+(step+1)+" OF 9",x,129,15,LIME);
@@ -294,11 +288,14 @@ final class Field extends View {
             button(x-120,332,240,60,"Capture",true);
             return;
         }
+        button(w-333,26,171,45,"Next device",false);
+        String title=host.radioName();
+        center(title.length()>58?title.substring(0,55)+"...":title,x,87,14,LIME);
         center(available?calibrated?"Calibrated    /    Move the sticks to check the readings":"Radio detected    /    Calibrate your four stick axes":"Pair BLE Joystick or connect USB, then move both sticks",x,117,18,WHITE);
         if(available&&calibrated){
             for(int i=0;i<4;i++){
                 float y=174+i*39;
-                label(labels[i],x-265,y,15,WHITE);
+                label(labels[i]+"  ·  "+android.view.MotionEvent.axisToString(map[i]).replace("AXIS_",""),x-318,y,15,WHITE);
                 rect(x-147,y-3,320,6,3,0xff415669);
                 float p=i==0?axes[0]:(axes[i]+1)*.5f;
                 dot(x-147+320*p,y,7,LIME);label(round(axes[i]*100)+"%",x+198,y,15,LIME);
@@ -306,7 +303,7 @@ final class Field extends View {
         }else{
             center("Move both sticks after pairing to select the controller.",x,197,16,MUTED);
             center("Assign independent channels to throttle, yaw, pitch and roll.",x,230,16,MUTED);
-            center("After calibration, open Switches to learn all six additional controls.",x,263,16,MUTED);
+            center("After calibration, open Switches to learn switches and knobs.",x,263,16,MUTED);
         }
         button(x-310,355,190,56,"Use touch",!radio&&calibrated);
         button(x-95,355,190,56,calibrated?"Recalibrate":"Calibrate",!calibrated&&available);
@@ -404,6 +401,7 @@ final class Field extends View {
         if(page==MENU||page==BUILD){garageTouch(x,y,false);
         }else if(page==RADIO||page==CAL){
             if(inside(x,y,w-151,15,125,66)){back();return;}
+            if(page==RADIO&&inside(x,y,w-333,26,171,45)){host.nextRadio();return;}
             if(page==CAL){if(inside(x,y,cx-126,325,252,74))capture();}
             else if(inside(x,y,cx-310,350,190,68))chooseRadio(false);
             else if(inside(x,y,cx-95,350,190,68)){

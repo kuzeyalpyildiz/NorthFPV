@@ -25,6 +25,6 @@ if [ ! -f "$KEY" ]; then
     mkdir -p "$(dirname "$KEY")"
     keytool -genkeypair -alias northfpv -keyalg RSA -keysize 3072 -validity 9000 -dname "CN=North FPV local build" -keystore "$KEY" -storepass:env BUILD_PASSWORD -keypass:env BUILD_PASSWORD
 fi
-"$BT/apksigner" sign --ks "$KEY" --ks-pass env:BUILD_PASSWORD --out NorthFPV-3.2.apk "$d/aligned.apk"
-"$BT/apksigner" verify --verbose NorthFPV-3.2.apk
-"$BT/zipalign" -c 4 NorthFPV-3.2.apk
+"$BT/apksigner" sign --ks "$KEY" --ks-pass env:BUILD_PASSWORD --out NorthFPV-3.3.apk "$d/aligned.apk"
+"$BT/apksigner" verify --verbose NorthFPV-3.3.apk
+"$BT/zipalign" -c 4 NorthFPV-3.3.apk

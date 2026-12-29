@@ -31,7 +31,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     }
     private void evaluate(){
         if(editor!=null){bank.rebase();editor.refresh();return;}
-        if(paused||!canLearn()){bank.rebase();return;}
+        if(paused||!canLearn()||!field.radio||field.page!=Field.FLY){bank.rebase();return;}
         if(bank.update(SystemClock.uptimeMillis(),this::perform)&&!settling){
             settling=true;handler.postDelayed(settle,SwitchBank.SETTLE+3);
         }
@@ -65,8 +65,8 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         bank.rebase();immerse();
     }
     private void useProfile(String name){
-        profile=name;lastButton="";bank.clearSignals();
-        bank.load(getPreferences(0).getString(name,getPreferences(0).getString("tx12-default","")));
+        handler.removeCallbacks(settle);settling=false;profile=name;lastButton="";bank.clearSignals();
+        bank.load(getPreferences(0).getString(name,""));
         stickReady=false;
         if(editor!=null)editor.overview();
     }
@@ -112,8 +112,44 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         if(axes.size()<4){axes.clear();return false;}
         deviceId=device.getId();
         label=JSONObject.quote(device.getName()+" ("+device.getVendorId()+"/"+device.getProductId()+")");
-        useProfile("tx12-"+label);
+        long mask=0;
+        for(int id:axes.keySet())mask|=1L<<id;
+        String legacy="tx12-"+label;
+        String key="radio33-"+device.getDescriptor()+"-"+Long.toHexString(mask);
+        android.content.SharedPreferences prefs=getPreferences(0);
+        if(!prefs.contains("migrated-"+legacy)&&prefs.contains("sticks-"+legacy)){
+            prefs.edit().putString("sticks-"+key,prefs.getString("sticks-"+legacy,""))
+                .putString(key,prefs.getString(legacy,"")).putBoolean("migrated-"+legacy,true).apply();
+        }
+        // Carry offline action choices to a new device, never its channel numbers.
+        boolean fresh=!prefs.contains(key)&&!prefs.contains("sticks-"+key);
+        useProfile(key);
+        if(fresh){
+            SwitchBank template=new SwitchBank();template.load(prefs.getString("tx12-default",""));
+            for(int row=0;row<8;row++)System.arraycopy(template.actions[row],0,bank.actions[row],0,3);
+        }
+        String name=device.getName().toLowerCase(java.util.Locale.ROOT);
+        bank.previewBle=name.contains("tx12")||name.contains("ble joystick")||name.contains("elrs");
+        
         return true;
+    }
+    void nextRadio(){
+        int[] ids=manager.getInputDeviceIds();
+        int from=-1;
+        for(int j=0;j<ids.length;j++)if(ids[j]==deviceId)from=j;
+        for(int j=1;j<=ids.length;j++){
+            InputDevice d=manager.getInputDevice(ids[(from+j)%ids.length]);
+            if(d==null||d.getId()==deviceId||d.isVirtual())continue;
+            long mask=0;
+            for(InputDevice.MotionRange r:d.getMotionRanges()){
+                int k=r.getAxis();
+                if(k>=0&&k<64&&r.getRange()>0&&(r.getSource()&InputDevice.SOURCE_CLASS_JOYSTICK)!=0)mask|=1L<<k;
+            }
+            if(Long.bitCount(mask)<4)continue;
+            if(deviceId!=-1)onInputDeviceRemoved(deviceId);
+            if(select(d)){field.info("Selected radio. Move both sticks.");return;}
+        }
+        field.info("No other four-axis controller found");
     }
     String lastButton="";
     private int companion=-1;
@@ -136,8 +172,10 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         int code=event.getKeyCode();
         boolean game=KeyEvent.isGamepadButton(code)||code>=KeyEvent.KEYCODE_DPAD_UP&&code<=KeyEvent.KEYCODE_DPAD_CENTER;
         int scan=event.getScanCode();
-        if(!game&&((scan>=256&&scan<=318)||(scan>=704&&scan<744))){
-            code=scan>=704?390+scan-704:320+scan-256;game=true;
+        int raw=RadioChannels.rawButton(scan);
+        if(!game&&raw>=0){code=raw;game=true;}
+        if(!game&&code==KeyEvent.KEYCODE_UNKNOWN&&scan>0&&scan<=767){
+            code=512+scan;game=true;
         }
         if(game&&event.getDeviceId()>=0&&buttonSource(event.getDevice())&&(event.getAction()==KeyEvent.ACTION_DOWN||event.getAction()==KeyEvent.ACTION_UP)){
             if(event.getRepeatCount()==0){
@@ -162,21 +200,21 @@ public final class MainActivity extends Activity implements InputManager.InputDe
                 for(InputDevice.MotionRange range:axes.values()){
                     int id=range.getAxis();
                     float value=2f*(event.getHistoricalAxisValue(id,h)-range.getMin())/range.getRange()-1;
-                    bank.axis(id,value);field.input(id,value);
+                    bank.axis(id,value);field.input(id,bank.values[id]);
                 }
                 field.packet();evaluate();
             }
             for(InputDevice.MotionRange range:axes.values()){
                 int id=range.getAxis();
                 float value=2f*(event.getAxisValue(id)-range.getMin())/range.getRange()-1;
-                bank.axis(id,value);field.input(id,value);
+                bank.axis(id,value);field.input(id,bank.values[id]);
             }
             field.packet();evaluate();return true;
         }
         return super.dispatchGenericMotionEvent(event);
     }
     @Override public void onInputDeviceAdded(int id){}
-    @Override public void onInputDeviceChanged(int id){if(id==deviceId)onInputDeviceRemoved(id);}
+    @Override public void onInputDeviceChanged(int id){if(id==deviceId||id==companion)onInputDeviceRemoved(id);}
     @Override public void onInputDeviceRemoved(int id){
         if(id!=deviceId&&id!=companion)return;
         companion=-1;lastButton="";
@@ -184,7 +222,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     }
     @Override public void onWindowFocusChanged(boolean focus){
         super.onWindowFocusChanged(focus);
-        if(focus)immerse();else if(field!=null)field.suspend();
+        if(focus)immerse();else if(field!=null){field.suspend();bank.releaseButtons();}
     }
     @Override public void onBackPressed(){
         if(editor!=null){if(!editor.back())closeBindings();return;}

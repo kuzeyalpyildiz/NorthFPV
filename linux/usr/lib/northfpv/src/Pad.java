@@ -14,11 +14,25 @@ final class Pad {
     int jid=-1,step=-1,row=-1,stage;
     boolean active,ready,binary;
     Preferences prefs;
+    int axisCount,keyCount;
     void connect(int j){
-        jid=j;active=ready=false;bank.clearSignals();step=row=-1;msg="";
+        jid=j;active=ready=false;prefs=null;Arrays.fill(sticks,0);bank.previewBle=false;bank.clearSignals();step=row=-1;msg="";
         if(j<0){name="No joystick detected";return;}
         name=glfwGetJoystickName(j);
-        prefs=Preferences.userRoot().node("studio/north/fpv/input/"+glfwGetJoystickGUID(j));
+        FloatBuffer axes=glfwGetJoystickAxes(j);
+        ByteBuffer keys=glfwGetJoystickButtons(j);
+        if(axes==null||axes.limit()<4){connect(-1);return;}
+        axisCount=axes.limit();keyCount=keys==null?0:keys.limit();
+        for(int k=0;k<min(64,axisCount);k++)bank.axis(k,axes.get(k));
+        for(int k=0;k<keyCount;k++)bank.key(k,keys.get(k)!=0);
+        String guid=glfwGetJoystickGUID(j);
+        if(guid==null||guid.isEmpty())guid="device-"+Integer.toHexString(Objects.hashCode(name));
+        Preferences legacy=Preferences.userRoot().node("studio/north/fpv/input/"+guid);
+        prefs=legacy.node("layout-"+axisCount+"-"+keyCount);
+        if(!legacy.getBoolean("migrated33",false)&&legacy.get("axes",null)!=null){
+            prefs.put("axes",legacy.get("axes",""));prefs.put("bindings",legacy.get("bindings",""));
+            legacy.putBoolean("migrated33",true);
+        }
         bank.load(prefs.get("bindings",""));restore();
     }
     void restore(){
@@ -31,7 +45,9 @@ final class Pad {
                 center[id]=Float.parseFloat(saved[k+1]);hi[i]=Float.parseFloat(saved[k+2]);lo[i]=Float.parseFloat(saved[k+3]);
                 bank.reserved[id]=true;
             }
-            ready=true;bank.rebase();
+            ready=RadioChannels.valid(map,center,hi,lo,bank.seen);
+            if(!ready)Arrays.fill(bank.reserved,false);
+            bank.rebase();
         }catch(RuntimeException ignored){Arrays.fill(bank.reserved,false);}
     }
     void save(){if(prefs!=null)prefs.put("bindings",bank.encode());bank.rebase();}
@@ -43,18 +59,12 @@ final class Pad {
             else{
                 int n=(step-1)/2;
                 if(step%2!=0){
-                    int id=-1;float max=.24f;
-                    for(int j=0;j<64;j++){
-                        if(!bank.seen[j])continue;
-                        boolean used=false;for(int k=0;k<n;k++)if(map[k]==j)used=true;
-                        float diff=abs(bank.values[j]-center[j]);
-                        if(!used&&diff>max){max=diff;id=j;}
-                    }
-                    if(id<0){msg="Hold the requested axis at full travel.";return;}
+                    int id=RadioChannels.detect(bank,center,map,n);
+                    if(id<0){msg=RadioChannels.error(id);return;}
                     map[n]=id;hi[n]=bank.values[id];
                 }else{
                     int id=map[n];
-                    if((bank.values[id]-center[id])*signum(hi[n]-center[id])>-.24){msg="Move the same stick to the opposite end.";return;}
+                    if((bank.values[id]-center[id])*signum(hi[n]-center[id])>-.12f){msg="Move the same stick to the opposite end.";return;}
                     lo[n]=bank.values[id];
                 }
             }
@@ -79,14 +89,16 @@ final class Pad {
         if(jid<0)return lost;
         FloatBuffer axes=glfwGetJoystickAxes(jid);
         ByteBuffer keys=glfwGetJoystickButtons(jid);
-        if(axes==null||axes.limit()<4){lost=active;connect(-1);return lost;}
+        if(axes==null||axes.limit()!=axisCount||(keys==null?0:keys.limit())!=keyCount){
+            lost|=active;connect(-1);return lost;
+        }
         for(int i=0;i<min(64,axes.limit());i++)bank.axis(i,axes.get(i));
         if(keys!=null)for(int i=0;i<keys.limit();i++)bank.key(i,keys.get(i)!=0);
         if(ready&&step<0){
             for(int i=0;i<4;i++){
-                int id=map[i];float c=center[id],d=bank.values[id]-c,a=hi[i]-c,b=lo[i]-c;
-                float u=max(-1,min(1,d*a>=0?d/a:-d/b));
-                sticks[i]=i==0?(u+1)*.5f:u;
+                int id=map[i];
+                if(!Float.isFinite(axes.get(id))){lost|=active;connect(-1);return lost;}
+                sticks[i]=RadioChannels.normalized(i,bank.values[id],center[id],hi[i],lo[i]);
             }
         }
         if(flying&&active)bank.update(System.nanoTime()/1000000,sink);else bank.rebase();
@@ -101,9 +113,16 @@ final class Pad {
             }
         }
     }
+    String named(){
+        StringBuilder out=new StringBuilder();
+        for(int i=0;i<8;i++){
+            out.append(SwitchBank.NAME[i]).append(" ").append(bank.bindings[i]==null?"—":bank.liveState(i)).append("     ");
+        }
+        return out.toString();
+    }
     String live(){
         StringBuilder str=new StringBuilder();
-        for(int i=0;i<64;i++)if(bank.seen[i])str.append("A").append(i+1).append("  ").append(round(bank.values[i]*100)).append("     ");
+        for(int i=0;i<64;i++)if(bank.seen[i]&&(!(row>=0)||!bank.reserved[i]))str.append("A").append(i+1).append("  ").append(round(bank.values[i]*100)).append("     ");
         return str.toString();
     }
     String buttons(){

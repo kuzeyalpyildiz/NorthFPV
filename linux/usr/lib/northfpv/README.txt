@@ -1,4 +1,4 @@
-NORTH FPV 3.2   /   LINUX x86-64
+NORTH FPV 3.3   /   LINUX x86-64
 
 Run northfpv from your application menu or terminal. The AppImage includes
 Java 21. If FUSE is unavailable, launch with --appimage-extract-and-run.

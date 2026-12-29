@@ -2,7 +2,7 @@ package studio.north.fpv;
 
 import java.util.Arrays;
 
-/** Six switches plus two knobs. Identifiers 0..63 are motion axes, 64+ are Android gamepad keys.
+/** Six switches plus two knobs. Identifiers 0..63 are motion axes, 64+ are buttons or OS key codes.
  * The reader captures each detent separately, independent of polarity and channel order. */
 final class SwitchBank {
     static final String[] NAME={"SB","SC","SE","SF","SA","SD","S1","S2"};
@@ -10,8 +10,10 @@ final class SwitchBank {
     static final String[] ACTION={"None","Arm","Disarm","Arm / disarm","FPV Acro","Hover",
         "Pause","Resume","Pause / resume","Reset flight","Slow rates","Normal rates","Fast rates",
         "Tilt up 5°","Tilt down 5°","Reset tilt","Show / hide HUD","Exit to menu","Toggle camera","Cycle weather"};
-    static final int SIZE=512, SETTLE=75;
+    static final int SIZE=1344, SETTLE=75;
     static final int NONE=-1;
+    boolean previewBle=true;
+    final boolean[] pressedSinceCapture=new boolean[SIZE];
     final boolean[] keySeen=new boolean[SIZE];
     final float[] values=new float[SIZE];
     final boolean[] reserved=new boolean[64],seen=new boolean[64];
@@ -103,7 +105,11 @@ final class SwitchBank {
                 if(b.keys[i-1]<64||b.keys[i-1]>=SIZE)throw new IllegalArgumentException();
             }
             b.samples=new float[count];
-            for(int i=0;i<count;i++)b.samples[i]=Float.parseFloat(d[i+1]);
+            for(int i=0;i<count;i++){
+                float value=b.samples[i]=Float.parseFloat(d[i+1]);
+                if(!Float.isFinite(value)||b.axis>=0&&Math.abs(value)>1)throw new IllegalArgumentException();
+                for(int j=0;j<i;j++)if(value==b.samples[j])throw new IllegalArgumentException();
+            }
             return b;
         }
     }
@@ -124,6 +130,7 @@ final class SwitchBank {
             if(pos<0)return "No signal";
             if(row>=6&&b.axis>=0)return Math.round(fraction(row)*100)+"%";
         }else{
+            if(!previewBle)return "Unmapped";
             int id=BLE[row];
             if(id<0)return "Unmapped";
             for(Binding other:bindings)if(other!=null&&other.uses(id))return "Unmapped";
@@ -158,25 +165,33 @@ final class SwitchBank {
     }
     void clearSignals(){
         knobs[0]=new Knob(1);knobs[1]=new Knob(2);
-        Arrays.fill(keySeen,false);Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);
+        Arrays.fill(pressedSinceCapture,false);Arrays.fill(keySeen,false);Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);
         for(int i=0;i<8;i++){bindings[i]=null;Arrays.fill(actions[i],0);}
         rebase();
     }
     void axis(int id,float value){
-        if(id>=0&&id<64){values[id]=value;seen[id]=true;}
+        if(id>=0&&id<64&&Float.isFinite(value)){values[id]=Math.max(-1,Math.min(1,value));seen[id]=true;}
     }
     void key(int code,boolean down){
-        if(code>=0&&code+64<SIZE){keySeen[64+code]=true;values[64+code]=down?1:0;}
+        if(code>=0&&code<SIZE-64){if(down&&values[64+code]==0)pressedSinceCapture[64+code]=true;keySeen[64+code]=true;values[64+code]=down?1:0;}
     }
-    void capture(int n){System.arraycopy(values,0,samples[n],0,SIZE);}
+    void capture(int n){
+        System.arraycopy(values,0,samples[n],0,SIZE);
+        if(n==0)Arrays.fill(pressedSinceCapture,false);
+    }
+    void releaseButtons(){
+        Arrays.fill(values,64,SIZE,0);
+        Arrays.fill(pressedSinceCapture,false);
+        rebase();
+    }
     String learn(int row){return learn(row,false);}
     String learn(int row,boolean endpoints){
         int count=endpoints?2:count(row),found=-1;
         for(int id=0;id<64;id++){
             if(!seen[id]||reserved[id])continue;
             float a=samples[0][id],b=samples[1][id],c=samples[2][id];
-            if(Math.abs(a-b)<.32f)continue;
-            if(count==3&&(Math.abs(b-c)<.32f||(a-b)*(b-c)<=0))continue;
+            if(Math.abs(a-b)<.16f)continue;
+            if(count==3&&(Math.abs(b-c)<.16f||(a-b)*(b-c)<=0))continue;
             if(found>=0)return "Several axes moved. Try again with just one switch.";
             found=id;
         }
@@ -189,6 +204,14 @@ final class SwitchBank {
                 if(samples[0][id]==samples[1][id]&&(count==2||samples[1][id]==samples[2][id]))continue;
                 if(n==buttons.length)return "Too many buttons changed. Try one switch at a time.";
                 buttons[n++]=id;
+            }
+            // Some HID firmware emits a short pulse even when a button stays held.
+            if(n==0&&row>=4&&row<6){
+                for(int id=64;id<SIZE;id++)if(pressedSinceCapture[id]&&samples[0][id]==0){
+                    if(n!=0)return "Several buttons pulsed. Press only the requested control.";
+                    buttons[n++]=id;
+                }
+                if(n==1)samples[1][buttons[0]]=1;
             }
             if(n==0)return "No distinct signal. Check the radio channel monitor and BLE or USB mapping.";
             next.keys=Arrays.copyOf(buttons,n);
@@ -220,6 +243,12 @@ final class SwitchBank {
         boolean pending=false;
         for(int i=0;i<6;i++){
             int now=index(i);
+            Binding binding=bindings[i];
+            if(now>=0&&prev[i]>=0&&now!=prev[i]&&binding.axis>=0){
+                int a=binary(i)?prev[i]/2:prev[i],b=binary(i)?now/2:now;
+                float x=binding.samples[a],y=binding.samples[b];
+                if((values[binding.axis]-x)/(y-x)<.56f)now=prev[i];
+            }
             if(now!=candidate[i]){candidate[i]=now;since[i]=time;}
             if(now<0||now==prev[i])continue;
             if(i<4&&time-since[i]<SETTLE){pending=true;continue;}

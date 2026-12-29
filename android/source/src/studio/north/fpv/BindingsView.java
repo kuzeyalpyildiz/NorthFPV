@@ -61,7 +61,7 @@ final class BindingsView extends LinearLayout {
     private boolean monitor,endpoints;
     private int editing=-1;
     static String keyName(int code){
-        return code>=320?"HID "+(code>=390?code-390+704:code-320+256):
+        return code>=512?"Scan "+(code-512):code>=454?"HID "+(code-454+544):code>=320?"HID "+(code>=390?code-390+704:code-320+256):
             KeyEvent.keyCodeToString(code).replace("KEYCODE_","").replace("BUTTON_","Key ");
     }
     void preset(String error){
@@ -160,7 +160,7 @@ final class BindingsView extends LinearLayout {
     }
     void overview(){
         page();list=true;
-        String status=host.canLearn()?"Live test   ·   Move a switch to highlight its position. Tap an action to change it.":"Choose actions now. Connect the TX12 and calibrate both sticks before learning.";
+        String status=host.canLearn()?"Live test   ·   Move a switch to highlight its position. Tap an action to change it.":"Choose actions now. Connect your radio and calibrate both sticks before learning.";
         box(body,status,0,28,13,host.canLearn()?LIME:DIM);
         LinearLayout r=null;
         for(int i=0;i<6;i++){

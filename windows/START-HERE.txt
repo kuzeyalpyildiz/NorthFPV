@@ -1,4 +1,4 @@
-NORTH FPV 3.2    /    WINDOWS 10 & 11 x64
+NORTH FPV 3.3    /    WINDOWS 10 & 11 x64
 
 1   Extract the whole ZIP into a normal folder.
 2   Open NorthFPV.exe in that folder. The included Windows runtime stays

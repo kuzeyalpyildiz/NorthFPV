@@ -133,7 +133,7 @@ public class Desktop {
     void hangar(boolean editPage){
         hangar.raw=pad.active?pad.sticks:keys;hangar.hovering=hover;hangar.radio=pad.active;
         hangar.px=ui.mx;hangar.py=ui.my;
-        String input=pad.active?"TX12":"Keyboard";
+        String input=pad.active?"Radio":"Keyboard";
         if(editPage)hangar.editor(ui,input);else hangar.home(ui,mode(),id,input,data[6],data[2],data[3]);
         boolean pressed=glfwGetMouseButton(win,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;
         if(ui.clicked||pressed&&hangar.drag>=0){
@@ -233,6 +233,7 @@ public class Desktop {
         }
         panel("CONTROLS");
         text(pad.name,130,151,19,LIME);
+        if(pad.jid>=0)text(pad.axisCount+" axes    /    "+pad.keyCount+" buttons",860,151,16,DIM);
         text(pad.live(),130,187,15,WHITE);text(pad.buttons(),130,215,15,DIM);
         if(pad.row>=0||pad.step>=0){
             int r=pad.row;
@@ -261,7 +262,7 @@ public class Desktop {
         for(int j=6;j<8;j++){
             int n=j;button(NAME[j]+"   /   "+Knob.TARGET[bank.knobs[j-6].target]+"   /   "+source(j),130+(j-6)*514,547,485,false,()->edit=n);
         }
-        text("W S   Throttle      A D   Yaw      Arrows   Pitch / roll      Space   Pause      R   Restart      M   Mode",131,641,17,DIM);
+        text(pad.named(),131,641,15,DIM);
     }
     void learn(int row){
         if(!pad.ready){message("Calibrate sticks first");return;}
@@ -313,7 +314,30 @@ public class Desktop {
         }
         hangar.begin(4);hangar.section=1;frame();screenshot("freestyleWorld");
     }
+    void testPad() throws Exception{
+        Pad probe=new Pad();
+        java.util.prefs.Preferences tmp=java.util.prefs.Preferences.userRoot().node("studio/north/test-"+java.util.UUID.randomUUID());
+        try{
+            probe.prefs=tmp;
+            int[] ids={7,2,6,0};
+            for(int id:ids)probe.bank.axis(id,0);
+            probe.step=0;probe.capture();
+            for(int id:ids){
+                probe.bank.axis(id,-.55f);probe.capture();
+                probe.bank.axis(id,.42f);probe.capture();probe.bank.axis(id,0);
+            }
+            if(!probe.ready||!probe.active||!Arrays.equals(ids,probe.map))throw new AssertionError("Pad calibration");
+            probe.bank.seen[7]=false;probe.restore();
+            if(probe.ready)throw new AssertionError("Stale layout");
+            probe.bank.seen[7]=true;probe.restore();
+            if(!probe.ready)throw new AssertionError("Pad restore");
+            probe.row=4;probe.capture();probe.bank.key(111,true);probe.bank.key(111,false);probe.capture();
+            if(probe.row!=-1||probe.bank.bindings[4]==null)throw new AssertionError("Short press");
+            System.out.println("PASS desktop radio calibration, changed layout, restore and pulse");
+        }finally{tmp.removeNode();}
+    }
     void test()throws Exception{
+        testPad();
         if(Boolean.getBoolean("north.technical")){freestyleTest();return;}
         s.seed=s.weather=hangar.section=0;data[9]=0;
         for(int i=0;i<4;i++){
@@ -374,7 +398,7 @@ public class Desktop {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
         int width=max(640,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.2",0,0);
+        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.3",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
         glfwSetWindowSizeLimits(win,640,360,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());

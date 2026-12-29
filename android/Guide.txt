@@ -1,4 +1,31 @@
-NORTHFPV 3.2   /   SETTINGS
+NORTHFPV 3.3   /   RADIO SETUP
+
+Connect a USB or Bluetooth joystick through the operating system. Move
+both sticks. Use Settings > Controls > Calibrate radio on Android or
+Settings > Controls > Radio & switches on desktop. Next device selects
+a different controller. Move the sticks again after switching devices.
+
+Center both sticks for the first capture, including throttle. Move only
+the requested axis for each following capture. Check all four readings
+and choose Use radio. Throttle runs from zero at minimum to full at maximum.
+If two axes move together, check the model mixer for duplicated outputs.
+
+Use Settings > Switches on Android or Radio & switches on desktop.
+Learn each control from the signal it actually sends. For SA and SD,
+capture released, press once, then capture again. For a three-position
+switch sending only two states choose Two states. S1 and S2 need independent
+axes for proportional travel. Buttons only give two values. Raw input
+shows what Android delivers. Missing signals require changes on the radio
+or connection. The simulator does not send channel requests to a transmitter.
+
+Only use the TX12 BLE preset for SA = B, SD = Z, SB = RZ, SC = THROTTLE,
+S1 = C and S2 = X. Learn SE and SF separately if they transmit independent
+signals. Check your bindings after changing firmware or USB joystick mode.
+The first matching layout can inherit the previous calibration. A different
+layout may require a fresh calibration. Identical OS device identifiers and
+layouts share a profile. Desktop reads buttons once per frame.
+
+SETTINGS
 
 Choose Settings in the top bar. Changes save immediately. Reset affects
 only the displayed category. Done returns to Fly.
