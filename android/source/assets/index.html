@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101924">
+<title>North FPV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body oncontextmenu="return false">
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="mark" viewBox="0 0 42 32"><path d="M1 29L13 3h8l5 16 7-16h8L29 29h-8l-5-16-7 16Z" stroke="none" fill="currentColor"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M9.5 2h5l.6 2.9 2.1 1.2 2.8-.8 2.4 4.1-2.2 2.1v1.9l2.1 2.1-2.4 4-2.9-.9-2 1.1-.6 2.3H9.6L9 19.7l-2-1.1-2.9.9-2.4-4 2.1-2.1v-1.9L1.6 9.4 4 5.3l2.8.8 2.1-1.2Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+<symbol id="radio" viewBox="0 0 24 24"><path d="M12 8V2M5 7V5m14 2V5M5 8h14q2 0 2.5 3l1 8q0 4-4 1l-3-3h-7l-3 3q-4 3-4-1l1-8Q3 8 5 8Z"/><circle cx="7.3" cy="12.8" r="1.65"/><circle cx="16.7" cy="12.8" r="1.65"/></symbol>
+<symbol id="fpv" viewBox="0 0 24 24"><path d="m2 4 3 4m17-4-3 4M5 8h14q3 0 3 3l-1 6q-.3 2-3 2h-2l-3-3h-2l-3 3H6q-2.7 0-3-2l-1-6q0-3 3-3Z"/><path d="M6 12h3m6 0h3"/></symbol>
+<symbol id="hoverIcon" viewBox="0 0 24 24"><path d="M2 4h6m8 0h6M5 4v5l7 2 7-2V4M8 12l-2 6m10-6 2 6M3 21h18"/><rect x="9.3" y="11" width="5.4" height="4.4" rx="1"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8m-2-8V4m0 6h6"/></symbol>
+</defs>
+</svg>
+<canvas id="view"></canvas>
+<main id="home" hidden>
+  <header><div class="brand"><svg><use href="#mark"/></svg>NORTH <em>FPV</em></div>
+  <div class="actions"><button class="chip" id="controls"><svg><use href="#radio"/></svg><span id="controlName">Touch</span><i></i></button>
+  <button class="circle" id="tune" aria-label="Flight settings"><svg><use href="#gear"/></svg></button></div></header>
+  <div class="chooser">
+    <div class="location small"><svg><use href="#pin"/></svg>ALPINE LAKE</div>
+    <h1>FREE FLIGHT</h1>
+    <div class="modes">
+      <button class="mode" id="acro"><svg><use href="#fpv"/></svg><b>FPV Acro</b><span>Manual throttle</span></button>
+      <button class="mode" id="hover"><svg><use href="#hoverIcon"/></svg><b>Hover</b><span>Position hold</span></button>
+    </div>
+    <button class="cta" id="launch">Start flight <svg><use href="#go"/></svg></button>
+  </div>
+  <div class="craftname small"><span></span><b id="craftText">5″ FREESTYLE</b></div>
+</main>
+<div id="hud" hidden>
+  <div class="topline"><div class="status chip"><i></i><b id="flightmode"></b><span id="clock"></span></div>
+    <div class="nav"><div id="compass"></div><div id="homeVec" hidden><svg viewBox="0 0 24 24"><path d="M12 2L21 21L12 17L3 21Z" fill="currentColor"/></svg><span></span></div></div>
+    <div class="actions"><button id="restart" class="circle" aria-label="Reset to pad"><svg><use href="#reset"/></svg></button>
+    <button id="stop" class="circle" aria-label="Pause"><svg><use href="#pause"/></svg></button></div>
+  </div>
+  <div id="aim"></div>
+  <div id="guide"></div>
+  <div class="pad" id="left"><div class="stick"></div></div>
+  <div class="pad" id="right"><div class="stick"></div></div>
+  <div class="readings">
+    <div><span id="thrLabel">THR</span><b id="thr">0</b>%</div>
+    <div><span>AGL</span><b id="alt">0</b>m</div>
+    <div><span>SPEED</span><b id="speed">0</b>km/h</div>
+  </div>
+</div>
+<div id="dialog" hidden>
+ <div id="panel">
+  <div class="bar"><h2 id="title"></h2><button class="circle" aria-label="Close" id="dismiss"><svg><use href="#close"/></svg></button></div>
+  <div id="content"></div>
+ </div>
+</div>
+<div id="load"><div class="brand"><svg><use href="#mark"/></svg>NORTH <em>FPV</em></div><p id="notice">Preparing the airfield…</p></div>
+<div id="portrait">Rotate your phone to landscape</div>
+<script src="three.min.js"></script>
+<script src="flight.js"></script>
+<script src="world.js"></script>
+<script src="model.js"></script>
+<script src="controls.js"></script>
+<script src="app.js"></script>
+</body></html>

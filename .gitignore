@@ -1,0 +1,15 @@
+*.jks
+*.keystore
+*.p12
+*.pem
+*.idsig
+*.class
+*.key
+.env*
+local.properties
+**/classes/
+**/runtime/
+**/__pycache__/
+*.log
+*.apk
+!builds/*.apk
