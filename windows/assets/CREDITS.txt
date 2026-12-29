@@ -1,4 +1,4 @@
-North FPV 1.3
+North FPV 1.4
 Original simulator code and generated scenery under the MIT License.
 This simulator has no affiliation with any transmitter or aircraft manufacturer.
 

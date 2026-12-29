@@ -18,7 +18,39 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         int id,quality=1;
         double x,y,z,seconds,fov;
         final double[] r=new double[9];
+        boolean show,display;
+        final double[] aircraft=new double[9];
+        double phase,cx,cy,cz;
+        void bank(double angle){
+            for(int i=0;i<9;i+=3){
+                double a=r[i],b=r[i+1];
+                r[i]=a*cos(angle)+b*sin(angle);r[i+1]=b*cos(angle)-a*sin(angle);
+            }
+        }
+        void model(double yaw,double pitch,double bank){
+            aim(yaw,pitch);bank(bank);tilt(-PI*.5);
+            System.arraycopy(r,0,aircraft,0,9);
+        }
+        void chase(Dynamics f,boolean external){
+            seconds=f.time;fov=f.fov;show=external;display=false;
+            model(f.heading,f.climb,-f.bank);
+            phase=f.time*31;
+            if(external){
+                fov=87;aim(f.heading+.31*exp(-f.speed/16),f.climb*.65-.16);
+                cx=-1.07*r[2]-.14*r[1];cy=-1.07*r[5]-.14*r[4];cz=-1.07*r[8]-.14*r[7];
+                x=f.x-cx;y=f.y-cy;z=f.z-cz;
+            }else{
+                x=f.x;y=f.y+.06;z=f.z;aim(f.heading,f.climb+toRadians(f.camPitch));bank(-f.bank*.58);
+            }
+        }
+        void exhibit(int region){
+            model(1.01,.34,-.22);
+            preview(region);display=show=true;phase=.24;
+            cx=.36*r[0]-.87*r[2];cy=.36*r[3]-.87*r[5];cz=.36*r[6]-.87*r[8];
+        }
         void copy(Lens from){
+            show=from.show;display=from.display;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
+            if(show)System.arraycopy(from.aircraft,0,aircraft,0,9);
             x=from.x;y=from.y;z=from.z;seconds=from.seconds;id=from.id;quality=from.quality;fov=from.fov;
             System.arraycopy(from.r,0,r,0,9);
         }
@@ -34,13 +66,14 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             }
         }
         void preview(int region){
-            id=region;fov=89;seconds=3;
+            show=display=false;id=region;fov=89;seconds=3;
             if(id==0){x=-13;y=23;z=63;aim(-.05,-.19);}
             if(id==1){x=-8;y=90;z=91;aim(.14,-.21);}
             if(id==2){x=-8;y=35;z=82;aim(-.20,-.12);}
             if(id==3){x=-12;y=88;z=17;aim(-.15,-.32);}
         }
         void flight(Dynamics f){
+            show=display=false;
             x=f.x;y=f.y+.06;z=f.z;fov=f.hover?min(f.fov,88):f.fov;seconds=f.time;
             if(f.hover)aim(f.heading,toRadians(f.camPitch));
             else{System.arraycopy(f.r,0,r,0,9);tilt(toRadians(f.camPitch));}
@@ -133,7 +166,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     }
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         try{
-            error="";loaded.clear();atlas=null;ready=-1;
+            rocketBuffer=0;error="";loaded.clear();atlas=null;ready=-1;
             air=program("sky.vert","sky.frag");ground=program("terrain.vert","terrain.frag");depth=program("terrain.vert","depth.frag");
             glGenTextures(textures.length,textures,0);
             for(int i=0;i<8;i++)loadTexture(i);
@@ -204,6 +237,28 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         }
         for(int i=0;i<4;i++)glDisableVertexAttribArray(i);
     }
+    private final Mesh rocketMesh=new Mesh();
+    private final float[] orientation=new float[9];
+    private int rocketBuffer;
+    private void aircraft(){
+        if(!cam.show)return;
+        if(rocketBuffer==0){glGenBuffers(1,tmp,0);rocketBuffer=tmp[0];}
+        Rocket.build(rocketMesh,cam.phase);
+        int n=rocketMesh.count();rocketMesh.buf.flip();
+        glBindBuffer(GL_ARRAY_BUFFER,rocketBuffer);
+        glBufferData(GL_ARRAY_BUFFER,n*28,rocketMesh.buf,GL_STREAM_DRAW);
+        for(int i=0;i<9;i++)orientation[i]=(float)cam.aircraft[(i%3)*3+i/3];
+        glUniform1i(loc(ground,"vehicle"),1);
+        glUniform1i(loc(ground,"shadows"),0);
+        glUniformMatrix3fv(loc(ground,"pose"),1,false,orientation,0);
+        glUniform3f(loc(ground,"origin"),(float)cam.cx,(float)cam.cy,(float)cam.cz);
+        for(int i=0;i<4;i++)glEnableVertexAttribArray(i);
+        glVertexAttribPointer(0,3,GL_FLOAT,false,28,0);glVertexAttribPointer(1,3,GL_BYTE,true,28,12);
+        glVertexAttribPointer(2,4,GL_UNSIGNED_BYTE,true,28,16);glVertexAttribPointer(3,2,GL_FLOAT,false,28,20);
+        glDrawArrays(GL_TRIANGLES,0,n);
+        for(int i=0;i<4;i++)glDisableVertexAttribArray(i);
+        glUniform1i(loc(ground,"vehicle"),0);
+    }
     private void lighting(){
         if(abs(cam.x-sx)>24||abs(cam.y-sy)>24||abs(cam.z-sz)>24){changed=true;sx=cam.x;sy=cam.y;sz=cam.z;}
         float dx=(float)(sx-cam.x),dy=(float)(sy-cam.y),dz=(float)(sz-cam.z);
@@ -233,7 +288,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         boolean shadows=cam.quality>0&&canShadow&&cam.y<470;
         if(shadows)lighting();
         float tx=(float)tan(toRadians(cam.fov*.5)),ty=tx*height/width;
-        float near=(float)max(.052,(cam.y-408)*.1);
+        float near=(float)max(.052,cam.show?0:(cam.y-408)*.1);
         Matrix.frustumM(proj,0,-tx*near,tx*near,-ty*near,ty*near,near,(float)(3150+abs(cam.y)));
         Matrix.setIdentityM(view,0);
         for(int i=0;i<3;i++)for(int j=0;j<3;j++){
@@ -242,7 +297,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         Matrix.multiplyMM(vp,0,proj,0,view,0);
         common(ground);glUniform1f(loc(ground,"seconds"),(float)(cam.seconds%2400));
         glUniform1i(loc(ground,"shadows"),shadows?1:0);glUniformMatrix4fv(loc(ground,"light"),1,false,light,0);
-        draw(ground,vp,false);
+        draw(ground,vp,false);aircraft();
         common(air);glUniform2f(loc(air,"extent"),tx,ty);glUniformMatrix3fv(loc(air,"basis"),1,false,basis,0);
         glDrawArrays(GL_TRIANGLES,0,3);
         if(ready!=cam.id&&loaded.size()>=9){ready=cam.id;Log.i("NorthFPV","Map ready "+atlas.id+" GL "+glGetError());}

@@ -22,7 +22,7 @@ public class Desktop {
     final float[] keys=new float[4];
     final int[] w={1280},h={720};
     long win,last,until;
-    boolean hover,paused,hud=true,full;
+    boolean race,external=true,hover,paused,hud=true,full;
     Dynamics f;
     int id,page,edit=-1,slot;
     String toast="";
@@ -35,10 +35,15 @@ public class Desktop {
         f.mass=data[6]*.001;f.maxNewtons=data[7]/10.;cam.quality=data[8];f.volume=data[9];
     }
     void menu(int n){
-        id=(n+4)%4;page=0;cam.preview(id);f=new Dynamics(new Atlas(id));tune();paused=false;toast="";sound.mute();
+        id=(n+4)%4;page=0;if(race)cam.exhibit(id);else cam.preview(id);f=new Dynamics(new Atlas(id));tune();paused=false;toast="";sound.mute();
         prefs.putInt("map",id);
     }
+    void choose(int mode){
+        race=mode==2;hover=mode==1;
+        if(race)cam.exhibit(id);else cam.preview(id);
+    }
     void start(){
+        f.race=race;prefs.putBoolean("rocket",race);
         Arrays.fill(keys,0);keys[0]=hover?.5f:0;
         page=1;paused=false;toast="";last=System.nanoTime();
         f.reset(hover,pad.active&&bank.manualArm(),pad.active);
@@ -55,10 +60,11 @@ public class Desktop {
         if(a<=3){
             if(!f.arm(a==1||a==3&&f.cut,pad.active?pad.sticks[0]:keys[0])){message(hover?"Center throttle first":"Lower throttle first");return;}
         }else if(a==4||a==5){
+            if(race){message("Select aircraft in the menu");return;}
             hover=a==5;f.setMode(hover);f.wait=!f.airborne;
             if(!pad.active)keys[0]=hover?.5f:(float)f.hoverStick();
         }else if(a<=12)f.rateScale=a==10?.58:a==11?1:1.28;
-        else if(a<=15){double b=hover?f.gimbal:f.tilt;f.tiltOffset=a==15?0:Dynamics.limit(b+f.tiltOffset+(a==13?5:-5),-90,60)-b;}
+        else if(a<=15){double b=race?0:hover?f.gimbal:f.tilt;f.tiltOffset=a==15?0:Dynamics.limit(b+f.tiltOffset+(a==13?5:-5),-90,60)-b;}
         else if(a==16)hud=!hud;
         message(ACTION[a]);
     }
@@ -82,6 +88,7 @@ public class Desktop {
                 case GLFW_KEY_SPACE:action(8);break;
                 case GLFW_KEY_R:action(9);break;
                 case GLFW_KEY_H:action(16);break;
+                case GLFW_KEY_C:if(race)external=!external;break;
                 case GLFW_KEY_M:action(hover?4:5);break;
                 case GLFW_KEY_B:action(3);break;
                 case GLFW_KEY_PAGE_UP:action(13);break;
@@ -99,16 +106,16 @@ public class Desktop {
                 int t=down(GLFW_KEY_W)-down(GLFW_KEY_S);
                 keys[0]=hover?.5f+.5f*t:(float)max(0,min(1,keys[0]+t*dt*(down(GLFW_KEY_LEFT_SHIFT)>0?.12:.49)));
                 keys[1]=(down(GLFW_KEY_D)-down(GLFW_KEY_A))*.48f;
-                keys[2]=(down(GLFW_KEY_UP)-down(GLFW_KEY_DOWN))*(hover?1:.38f);
-                keys[3]=(down(GLFW_KEY_RIGHT)-down(GLFW_KEY_LEFT))*(hover?1:.38f);
+                keys[2]=(down(GLFW_KEY_UP)-down(GLFW_KEY_DOWN))*(hover||race?1:.38f);
+                keys[3]=(down(GLFW_KEY_RIGHT)-down(GLFW_KEY_LEFT))*(hover||race?1:.38f);
             }else f.rateScale=bank.output(3,(float)(f.rateScale*100))*.01;
             f.advance(dt,pad.active?pad.sticks:keys);
             if(!f.wait&&f.impact.isEmpty())sound.tick(f);else sound.mute();
         }else sound.mute();
-        cam.flight(f);
+        if(race)cam.chase(f,external);else cam.flight(f);
         if(pad.active){
-            cam.tilt(toRadians(bank.output(1,(float)f.camPitch)-f.camPitch));
-            cam.fov=toDegrees(2*atan(tan(toRadians(cam.fov*.5))/bank.output(2,1)));
+            if(!race||!external)cam.tilt(toRadians(bank.output(1,(float)f.camPitch)-f.camPitch));
+            if(!race||!external)cam.fov=toDegrees(2*atan(tan(toRadians(cam.fov*.5))/bank.output(2,1)));
         }
     }
     void button(String s,int x,int y,int width,boolean on,Runnable fn){ui.btn(s,x,y,width,48,on,fn);}
@@ -117,17 +124,17 @@ public class Desktop {
         ui.g.setPaint(new GradientPaint(0,0,new Color(8,18,30,252),755,0,new Color(8,18,30,0)));
         ui.g.fillRect(0,0,W,H);
         text("NORTH",54,65,26,WHITE);text("FPV",159,65,26,LIME);
-        text("1.3    /    DESKTOP",54,97,14,DIM);
+        text("1.4    /    DESKTOP",54,97,14,DIM);
         button("Controls",820,32,140,false,()->{page=2;edit=-1;});
         button("Tuning",973,32,130,false,()->page=3);button("Quit",1116,32,110,false,()->glfwSetWindowShouldClose(win,true));
-        text(pad.active?"TX12    /    RADIO":"KEYBOARD    /    MODE 2",55,190,16,LIME);
-        text("FREE FLIGHT",51,264,82,WHITE);
-        for(int i=0;i<2;i++){
-            int y=308+i*94;boolean hold=i==1;
-            ui.rect(54,y,387,81,hover==hold?LIME:CARD);ui.rect(56,y+2,383,77,0xff132532);
-            text(hold?"Hover":"FPV Acro",79,y+35,23,WHITE);text(hold?"Brake and hold position":"Manual throttle and rates",79,y+60,16,DIM);
-            ui.rect(399,y+33,14,14,hover==hold?LIME:DIM);
-            ui.hit.add(new Screen.Hit(new Rectangle(54,y,387,81),()->hover=hold));
+        text(pad.active?"TX12    /    RADIO":"KEYBOARD    /    MODE 2",55,149,16,LIME);
+        text("FREE FLIGHT",51,214,70,WHITE);
+        for(int i=0;i<3;i++){
+            int y=240+i*90;boolean hold=i==1;int mode=i;boolean selected=race?i==2:i<2&&hover==hold;
+            ui.rect(54,y,387,81,selected?LIME:CARD);ui.rect(56,y+2,383,77,0xff132532);
+            text(i==2?"Rocket 350":hold?"Hover":"FPV Acro",79,y+35,23,WHITE);text(i==2?"F1 chase   /   350 km/h":hold?"Brake and hold position":"Manual throttle and rates",79,y+60,16,DIM);
+            ui.rect(399,y+33,14,14,selected?LIME:DIM);
+            ui.hit.add(new Screen.Hit(new Rectangle(54,y,387,81),()->choose(mode)));
         }
         ui.btn("Start flight     /     Enter",54,523,387,70,true,this::start);
         text("F11   Full screen      •      Esc   Back",54,660,16,DIM);
@@ -139,14 +146,14 @@ public class Desktop {
     void flight(){
         if(paused||!f.impact.isEmpty()){
             ui.rect(365,215,550,275,0xf90e1924);
-            text(Atlas.NAMES[id]+"    /    "+(hover?"Hover":"Acro"),397,266,19,LIME);
+            text(Atlas.NAMES[id]+"    /    "+(race?"Rocket 350":hover?"Hover":"Acro"),397,266,19,LIME);
             text(f.impact.isEmpty()?"Paused":f.impact,397,341,58,WHITE);
             button("Menu",397,393,134,false,()->menu(id));button("Reset",543,393,135,false,this::start);
             if(f.impact.isEmpty())button("Resume",690,393,190,true,()->paused=false);
             return;
         }
         if(hud){
-            ui.rect(28,26,302,50,0xd90e1d2a);text((hover?"HOVER":"FPV ACRO")+"    /    "+(pad.active?"RADIO":"KEYBOARD"),47,58,18,LIME);
+            ui.rect(28,26,302,50,0xd90e1d2a);text((race?"ROCKET":hover?"HOVER":"FPV ACRO")+"    /    "+(pad.active?"RADIO":"KEYBOARD"),47,58,18,LIME);
             ui.rect(485,26,310,50,0xdc10212e);
             text("HOME   "+round(hypot(f.x,f.z))+" m      "+(int)f.time+" s",555,58,17,WHITE);
             Graphics2D g=ui.g;java.awt.geom.AffineTransform old=g.getTransform();g.translate(519,51);g.rotate(atan2(-f.x,f.z)+f.heading());g.setColor(new Color(LIME));g.fillPolygon(new int[]{0,9,0,-9},new int[]{-13,10,5,10},4);g.setTransform(old);
@@ -155,6 +162,10 @@ public class Desktop {
             text(round(f.speed*3.6)+" km/h",580,653,20,WHITE);
             text("THR   "+round((pad.active?pad.sticks:keys)[0]*100)+"%",765,653,19,LIME);
             ui.rect(637,357,6,6,WHITE);
+        }
+        if(race){
+            button(external?"FPV   C":"Chase   C",951,26,164,false,()->external=!external);
+            if(hud){ui.rect(28,88,250,43,0xd90e1d2a);text("PEAK    "+round(f.peak*3.6)+" km/h",47,117,17,WHITE);}
         }
         button("Pause",1128,26,120,false,()->paused=true);
         if(world.ready!=id||f.wait||f.cut){
@@ -278,7 +289,7 @@ public class Desktop {
     void test()throws Exception{
         data[9]=0;
         for(int i=0;i<4;i++){
-            menu(i);
+            choose(0);menu(i);
             for(int k=0;k<110&&world.ready!=i;k++)frame();
             if(world.ready!=i)throw new Exception("Streaming failed");
             for(int k=0;k<8;k++)frame();
@@ -290,6 +301,12 @@ public class Desktop {
                 screenshot("win-flight"+i+"-"+mode);
                 key(GLFW_KEY_SPACE);frame();key(GLFW_KEY_R);frame();
             }
+            choose(2);menu(i);frame();screenshot("rocketMenu"+i);
+            start();keys[0]=.7f;
+            for(int k=0;k<320;k++)f.step(.7,0,0,0);
+            external=true;frame();screenshot("chase"+i);
+            external=false;frame();screenshot("rocketFpv"+i);
+            if(!f.impact.isEmpty())throw new Exception(f.impact);
             System.out.println("PASS "+Atlas.NAMES[i]);
         }
         menu(0);page=2;frame();screenshot("win-controls");edit=6;frame();screenshot("win-knobs");
@@ -301,7 +318,7 @@ public class Desktop {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
         int width=max(800,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"North FPV 1.3",0,0);
+        win=glfwCreateWindow(width,width*9/16,"North FPV 1.4",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
         glfwSetWindowAspectRatio(win,16,9);glfwSetWindowSizeLimits(win,800,450,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());
@@ -309,7 +326,7 @@ public class Desktop {
         glfwSetKeyCallback(win,(w,k,s,a,m)->{if(a==GLFW_PRESS)key(k);});
         glfwSetWindowFocusCallback(win,(w,focused)->{if(!focused&&page==1)paused=true;});
         for(int i=0;i<10;i++)data[i]=prefs.getInt("tune"+i,defaults[i]);
-        hover=prefs.getBoolean("hover",false);menu(prefs.getInt("map",0));
+        race=prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover",false);menu(prefs.getInt("map",0));
         if(test)test();else while(!glfwWindowShouldClose(win)){
             long begin=System.nanoTime();frame();glfwSwapBuffers(win);
             long budget=(page==1&&!paused?8:32)-(System.nanoTime()-begin)/1000000;

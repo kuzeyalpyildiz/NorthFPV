@@ -1,4 +1,4 @@
-NORTH FPV 1.3    /    TX12 RADIO SETUP
+NORTH FPV 1.4    /    TX12 RADIO SETUP
 
 Keep the existing simulator mixes. The app learns the signals your device actually
 sends. It cannot read EdgeTX mix names. USB and Bluetooth can enumerate differently.

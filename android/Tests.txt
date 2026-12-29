@@ -1,5 +1,8 @@
 PASS 14 assignments, reversed axes, digital detents, fast flicks, button repeat, analog push, save/restore and conflicts
 PASS mixed BLE profile, binary SF, SD press, raw HID key, knobs, inversion, endpoints, sensitivity, legacy profiles
+0-300 3.975 s, 18s 349.995 km/h, altitude 2.50 m, distance 1538.3 m 
+Full bank 2s heading -46.5 degrees, speed 277.8 km/h
+PASS Rocket 350
 t 0.60  pos 0.00 58.25 0.00  speed 5.618  
 t 1.00  pos 0.00 0.16 0.00  speed 0.039  
 t 2.40  pos 0.00 7.97 0.00  speed 9.942  

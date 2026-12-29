@@ -27,7 +27,7 @@ final class Field extends View {
     final int[] minVal={0,0,0,75,0,-90,180,0,300,180},maxVal={110,2,100,135,60,35,1120,88,1200,660};
     final int[] steps={5,1,5,3,3,3,20,3,20,12};
     final int[] cfg=defaults.clone();
-    Dynamics f;int id,page,step;boolean hover,radio,available,calibrated,freeze,hud=true;
+    Dynamics f;int id,page,step;boolean race,external=true,hover,radio,available,calibrated,freeze,hud=true;
     long last,until;
     float w,h,s,top;
     String msg="";
@@ -38,7 +38,7 @@ final class Field extends View {
         display=Typeface.createFromAsset(a.getAssets(),"BarlowCondensed_700Bold.ttf");
         regular=Typeface.createFromAsset(a.getAssets(),"Inter_400Regular.ttf");
         for(int i=0;i<cfg.length;i++)cfg[i]=prefs.getInt("profile12-"+i,defaults[i]);
-        hover=prefs.getBoolean("hover12",false);select(prefs.getInt("scene12",0));
+        race=prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover12",false);select(prefs.getInt("scene12",0));
     }
     void select(int region){
         id=(region+4)%4;f=new Dynamics(new Atlas(id));apply();
@@ -51,10 +51,14 @@ final class Field extends View {
     void info(String text){msg=text;until=System.nanoTime()+2400000000L;postInvalidateDelayed(2450);invalidate();}
     void menu(){
         freeze=false;page=MENU;pointer[0]=pointer[1]=-1;sound.mute();msg="";
-        camera.preview(id);world.submit(camera);invalidate();
+        if(race)camera.exhibit(id);else camera.preview(id);world.submit(camera);invalidate();
     }
     void close(){sound.close();}
+    void choose(int mode){
+        race=mode==2;hover=mode==1;menu();
+    }
     void start(){
+        f.race=race;prefs.edit().putBoolean("rocket",race).apply();
         page=FLY;freeze=false;msg="";last=System.nanoTime();pointer[0]=pointer[1]=-1;
         if(!radio){Arrays.fill(axes,0);axes[0]=hover?.5f:0;}else packet();
         f.reset(hover,radio&&host.bank.manualArm(),radio);
@@ -62,8 +66,8 @@ final class Field extends View {
         frame();postInvalidateOnAnimation();
     }
     void frame(){
-        camera.flight(f);
-        if(radio){
+        if(race)camera.chase(f,external);else camera.flight(f);
+        if(radio&&(!race||!external)){
             double pitch=host.bank.output(1,(float)f.camPitch);
             camera.tilt(toRadians(pitch-f.camPitch));
             camera.fov=toDegrees(2*atan(tan(toRadians(camera.fov/2))/host.bank.output(2,1)));
@@ -96,11 +100,12 @@ final class Field extends View {
             if(!f.arm(on,axes[0])){info(hover?"Center throttle, then arm":"Lower throttle, then arm");return;}
             name=f.cut?"Disarmed":"Armed";
         }else if(a==4||a==5){
+            if(race){info("Select aircraft in the menu");return;}
             if(hover==(a==5))return;
             hover=a==5;f.setMode(hover);f.wait=!f.airborne;
         }else if(a>=10&&a<=12)f.rateScale=a==10?.58:a==11?1:1.28;
         else if(a>=13&&a<=15){
-            double base=hover?f.gimbal:f.tilt;
+            double base=race?0:hover?f.gimbal:f.tilt;
             f.tiltOffset=a==15?0:Dynamics.limit(base+f.tiltOffset+(a==13?5:-5),-90,60)-base;
             name="Camera  "+round(base+f.tiltOffset)+"°";
         }else if(a==16)hud=!hud;
@@ -197,20 +202,23 @@ final class Field extends View {
     void arrow(float x,float y,int sign,int col){
         line(x-3*sign,y-7,x+4*sign,y,col,2.7f);line(x+4*sign,y,x-3*sign,y+7,col,2.7f);
     }
-    void mode(float y,boolean hold){
-        boolean chosen=hold==hover;
+    void mode(float y,int idx){
+        boolean hold=idx==1,chosen=race?idx==2:idx<2&&hold==hover;
         rect(36,y,314,68,13,chosen?LIME:0x667c96a8);
         rect(37.5f,y+1.5f,311,65,11,chosen?0xff203633:0xfb162433);
         int c=chosen?LIME:MUTED;
-        if(hold){
+        if(idx==2){
+            line(61,y+46,83,y+22,c,5);line(60,y+32,74,y+45,c,3);
+            line(67,y+25,81,y+38,c,3);
+        }else if(hold){
             ring(72,y+34,13,c,2);dot(72,y+34,4,c);
             for(int k=-1;k<=1;k+=2){line(72+9*k,y+34,72+17*k,y+34,c,2);line(72,y+34+9*k,72,y+34+17*k,c,2);}
         }else{
             line(60,y+28,82,y+40,c,2);line(60,y+40,82,y+28,c,2);
             for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2)ring(71+k*12,y+34+7*j,6.3f,c,2.2f);
         }
-        label(hold?"Hover":"FPV Acro",106,y+23,19,WHITE);
-        note(hold?"Brake and hold position":"Manual throttle and rates",106,y+46,13);
+        label(idx==2?"Rocket 350":hold?"Hover":"FPV Acro",106,y+23,19,WHITE);
+        note(idx==2?"F1 chase   /   350 km/h":hold?"Brake and hold position":"Manual throttle and rates",106,y+46,13);
         ring(322,y+34,8,c,1.6f);if(chosen)dot(322,y+34,4,LIME);
     }
     void deck(){
@@ -222,10 +230,10 @@ final class Field extends View {
         label("NORTH",80,40,18,WHITE);label("FPV",151,40,18,LIME);
         button(w-399,20,134,42,radio?"TX12  •  "+round(axes[0]*100)+"%":available?"Set up TX12":"Radio",false);
         button(w-256,20,112,42,"Switches",false);button(w-135,20,99,42,"Tuning",false);
-        label(radio?"BLE / USB    /    MODE 2":"TOUCH    /    MODE 2",38,100,12,LIME);
-        big("FREE FLIGHT",34,142,61);
-        mode(193,false);mode(271,true);
-        rect(36,371,314,62,13,LIME);label("Start flight",61,402,21,INK);arrow(316,402,1,INK);
+        label(radio?"BLE / USB    /    MODE 2":"TOUCH    /    MODE 2",38,78,11,LIME);
+        big("FREE FLIGHT",35,111,45);
+        mode(146,0);mode(220,1);mode(294,2);
+        rect(36,376,314,58,13,LIME);label("Start flight",61,402,21,INK);arrow(316,402,1,INK);
         float right=w-36,midpoint=right-174;
         rect(right-348,352,348,81,14,0xdd0b1723);
         arrow(right-320,392,-1,WHITE);arrow(right-28,392,1,WHITE);
@@ -322,7 +330,7 @@ final class Field extends View {
         if(!ready&&!crash){cv.drawColor(0xe80b1723);center("Loading  "+Atlas.NAMES[id],x,240,21,LIME);return;}
         if(freeze||crash){
             cv.drawColor(0x99101c26);rect(x-217,112,434,248,19,0xf80e1b26);
-            center(Atlas.NAMES[id].toUpperCase(Locale.ROOT)+"    /    "+(hover?"HOVER":"FPV ACRO"),x,151,13,LIME);
+            center(Atlas.NAMES[id].toUpperCase(Locale.ROOT)+"    /    "+(race?"ROCKET":hover?"HOVER":"FPV ACRO"),x,151,13,LIME);
             txt(crash?f.impact:"Paused",x,203,44,WHITE,display,Paint.Align.CENTER);
             center("Home  "+distance(hypot(f.x,f.z))+"      •      Flight  "+(int)f.time+" s",x,244,15,MUTED);
             button(x-185,278,113,54,"Menu",false);
@@ -332,9 +340,13 @@ final class Field extends View {
         }
         if(!radio)sticks();
         button(w-125,17,91,41,"Pause",false);
+        if(race){
+            button(w-225,17,91,41,external?"FPV":"Chase",false);
+            if(hud){rect(34,66,160,32,8,GLASS);label("PEAK   "+round(f.peak*3.6)+" km/h",46,82,14,LIME);}
+        }
         if(!hud&&!f.wait&&!f.cut&&System.nanoTime()>=until)return;
         rect(34,17,213,41,10,0xcc0e1c26);dot(51,37,4,LIME);
-        label(hover?"HOVER":"FPV ACRO",66,37,14,WHITE);label(radio?"TX12":"TOUCH",175,37,13,LIME);
+        label(race?"ROCKET":hover?"HOVER":"FPV ACRO",66,37,14,WHITE);label(radio?"TX12":"TOUCH",175,37,13,LIME);
         rect(x-100,17,200,38,9,0xbb0d1d29);
         double bearing=atan2(-f.x,f.z)+f.heading();
         if(hypot(f.x,f.z)<2){ring(x-80,36,7,LIME,2);dot(x-80,36,2,LIME);}else{cv.save();cv.translate(x-80,36);cv.rotate((float)toDegrees(bearing));path.reset();
@@ -373,8 +385,9 @@ final class Field extends View {
             if(inside(x,y,w-399,13,134,57)){page=RADIO;if(available)packet();}
             else if(inside(x,y,w-256,13,112,57))host.openBindings();
             else if(inside(x,y,w-135,13,111,57))page=TUNE;
-            else if(inside(x,y,36,193,314,68))hover=false;
-            else if(inside(x,y,36,271,314,68))hover=true;
+            else if(inside(x,y,36,146,314,68))choose(0);
+            else if(inside(x,y,36,220,314,68))choose(1);
+            else if(inside(x,y,36,294,314,68))choose(2);
             else if(inside(x,y,36,365,314,76))start();
             else if(inside(x,y,w-389,342,362,107))select(id+(x<w-318?-1:1));
         }else if(page==RADIO||page==CAL){
@@ -405,6 +418,7 @@ final class Field extends View {
                     if(x>cx+58&&f.impact.isEmpty())pause(false);else start();
                 }
             }else if(inside(x,y,w-136,9,112,60))pause(true);
+            else if(race&&inside(x,y,w-230,9,95,60))external=!external;
         }
     }
     @Override public boolean onTouchEvent(MotionEvent e){

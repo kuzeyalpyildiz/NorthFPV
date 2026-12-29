@@ -1,10 +1,10 @@
-# North FPV 1.3
+# North FPV 1.4
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.3.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.2. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.3. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 
-Use the arrows in the lower right to switch environments. Pick **FPV Acro** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
+Use the arrows in the lower right to switch environments. Pick **FPV Acro**, **Rocket 350** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
 
 | Environment | Suggested line |
 | --- | --- |
@@ -18,6 +18,7 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 ## Flight controls
 
 - **Mode 2 touch controls** use left vertical for throttle or climb, left horizontal for yaw, right vertical for pitch or forward motion and right horizontal for roll or sideways motion. Both sticks work together.
+- **Rocket 350** uses assisted speed and altitude control. See Rocket-350.txt for the controls and speed test.
 - **FPV Acro** starts on the ground. Throttle controls motor power and holds the last vertical touch position after release. Start near 35% and adjust carefully to lift off. Pitch and roll command rotation rates. Counter-steer to level the aircraft. The camera tilts with the airframe.
 - **Hover** lifts to about 2.5 m over the pad. The left stick commands climb or descent. Center it for altitude hold. Release the right stick to brake and hold position. A physical non-spring throttle must be returned to halfway by hand. The neutral zone is approximately 45–55%. The gimbal keeps the horizon level in roll. Watch for ground rising in front of you.
 - **HUD** shows the bearing and distance to launch, flight time, height above the local surface (AGL), total speed and actual throttle stick position. At home the direction indicator changes to a circle. The home arrow points horizontally and does not account for obstacles.
@@ -25,11 +26,11 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 
 ## RadioMaster TX12
 
-See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 1.2 profiles load automatically when the device identity matches. No firmware changes are included.
+See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 1.3 profiles load automatically when the device identity matches. No firmware changes are included.
 
 ## Model and scope
 
-The simulation integrates at 240 Hz. It uses four individual motor speeds, an X-frame mixer, motor lag, rigid-body angular dynamics, mass and inertia, thrust relative to attitude, quadratic air drag, wind, altitude-dependent density, gravity, ground effect, temporary voltage sag and an approximate rotor-wake disturbance during descent. Hover adds altitude, velocity, attitude and position controllers with braking and crosswind compensation. The default Acro profile uses a 680 g quad with 40.8 N peak thrust. The stabilized profile uses 910 g and 25.2 N.
+The simulation integrates at 240 Hz. Acro and Hover use four individual motor speeds, an X-frame mixer, motor lag, rigid-body angular dynamics, mass and inertia, thrust relative to attitude, quadratic air drag, wind, altitude-dependent density, gravity, ground effect, temporary voltage sag and an approximate rotor-wake disturbance during descent. Hover adds altitude, velocity, attitude and position controllers with braking and crosswind compensation. The default Acro profile uses a 680 g quad with 40.8 N peak thrust. The stabilized profile uses 910 g and 25.2 N.
 
 This is a physical approximation for practice. The coefficients are estimates without calibration against flight logs from a particular drone. No real aircraft firmware or manufacturer-specific autopilot is emulated. There is no battery depletion timer. Structures and vegetation use simplified collision volumes, some decorative details have no collider, and impacts do not model deformable parts. Ground collision samples the near terrain triangles. Display performance and USB mapping depend on the device.
 

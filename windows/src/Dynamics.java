@@ -29,17 +29,18 @@ final class Dynamics {
     static double cap(double v,double n){return limit(v,-n,n);}
     static double square(double a){return a*a;}
     double height(){return .16;}
-    double heading(){return hover?heading:atan2(r[2],r[8]);}
+    double heading(){return race||hover?heading:atan2(r[2],r[8]);}
     void level(double angle){
         Arrays.fill(r,0);r[4]=1;r[0]=r[8]=cos(angle);r[2]=sin(angle);r[6]=-r[2];
     }
     void reset(boolean camera,boolean manual,boolean inhibit){
         x=z=vx=vy=vz=wx=wy=wz=speed=time=alt=heading=thrust=sag=wash=airSpeed=motorLoad=accumulator=0;
         y=surface.ground(0,0)+height();level(0);
+        bank=climb=drive=peak=lateral=0;
         hover=camera;cut=manual;wait=inhibit;airborne=false;impact="";
         Arrays.fill(rpm,0);Arrays.fill(motors,0);
         biasX=biasZ=lockX=lockZ=brakeTime=0;lockY=y+2.5;braking=false;
-        rateScale=1;tiltOffset=0;camPitch=hover?gimbal:tilt;
+        rateScale=1;tiltOffset=0;camPitch=race?0:hover?gimbal:tilt;
     }
     void setMode(boolean camera){
         if(hover==camera)return;
@@ -87,6 +88,7 @@ final class Dynamics {
         if(!impact.isEmpty())return;
         if(wait){if(!neutral((float)throttle))return;wait=false;}
         time+=DT;
+        if(race){chaseStep(throttle,yaw,pitch,roll);return;}
         double floor=surface.support(x,y,z);
         alt=max(0,y-floor-height());
         double m=hover?.91:mass,arm=hover?.116:.084,torque=hover?.022:.016;
@@ -200,5 +202,59 @@ final class Dynamics {
         if(impact.isEmpty()&&surface.strike(x,y,z))impact="Obstacle strike";
         alt=max(0,y-floor-height());
         camPitch+=(limit((hover?gimbal:tilt)+tiltOffset,-90,60)-camPitch)*(1-exp(-DT/.14));
+    }
+    // Assisted chase mode. Public timing targets define the longitudinal curve.
+    // Bank, sideslip and lift response are simulator estimates.
+    boolean race;
+    double bank,climb,drive,peak,lateral;
+    static final double VMAX=350/3.6;
+    void chaseStep(double throttle,double yaw,double pitch,double roll){
+        final double dt=DT;
+        double floor=surface.support(x,y,z);
+        windX=wind*(.72+.2*sin(.6*time+.019*x));
+        windZ=wind*.26*cos(.75*time-.013*z);
+        double s=sin(heading),c=cos(heading);
+        double forward=-s*vx-c*vz,side=c*vx-s*vz;
+        double along=forward+s*windX+c*windZ;
+        double cross=side-c*windX+s*windZ;
+        airSpeed=hypot(hypot(along,cross),vy);
+        drive+=((cut?0:throttle)-drive)*(1-exp(-dt/.075));
+        bank+=((cut?0:toRadians(76)*cap(roll*rateScale,1))-bank)*(1-exp(-dt/.135));
+        double turn=G*tan(bank)+yaw*14*rateScale;
+        lateral=cut?0:cap(turn,43);
+        double yawRate=cut?0:cap(lateral/max(12,abs(forward))+yaw*.85*exp(-abs(forward)/18),2.3);
+        double a=31.95*(drive-along*abs(along)/(VMAX*VMAX));
+        a-=abs(forward)*(.23*square(sin(bank))+.09*abs(yaw));
+        if(!cut)a-=min(18,max(0,forward)*.9)*max(0,1-4*drive);
+        double sideAccel=lateral-3.6*side-.25*cross;
+        double vertical=-G;
+        if(!cut){
+            if(abs(pitch)>.035)lockY-=pitch*(8+.43*abs(forward))*dt;
+            lockY=limit(lockY,y-16,y+16);
+            vertical=cap((cap(3*(lockY-y),52)-vy)*4,31);
+            if(!airborne&&time<1.5)vertical=max(vertical,9);
+        }else{sideAccel=-.25*cross;vertical-=.012*vy*abs(vy);}
+        vx+=(-s*a+c*sideAccel)*dt;vz+=(-c*a-s*sideAccel)*dt;
+        vy+=vertical*dt;heading-=yawRate*dt;
+        climb+=(atan2(vy,max(13,abs(forward)))-climb)*(1-exp(-dt/.115));
+        camPitch+=(tiltOffset-camPitch)*(1-exp(-dt/.12));
+        for(int k=0;k<4;k++)rpm[k]+=((cut?0:.32+.68*sqrt(drive))-rpm[k])*.12;
+        speed=hypot(hypot(vx,vz),vy);peak=max(peak,hypot(vx,vz));
+        // Sample the path inside each physics tick so a thin pole cannot be skipped at speed.
+        int steps=max(1,(int)ceil(speed*dt/.09));
+        for(int i=0;i<steps;i++){
+            double prev=y;
+            x+=vx*dt/steps;z+=vz*dt/steps;y+=vy*dt/steps;
+            floor=surface.support(x,prev,z);
+            if(y<=floor+height()){
+                if(surface.water(x,z)&&floor<=surface.ground(x,z)+.001)impact="Water landing";
+                else if(airborne&&(vy< -4.25||hypot(vx,vz)>7))impact="Hard landing";
+                y=floor+height();vy=max(0,vy);vx*=.7;vz*=.7;airborne=false;
+                if(!cut)lockY=y;
+            }else if(y-floor>.22)airborne=true;
+            if(surface.strike(x,y,z))impact="Obstacle strike";
+            if(!impact.isEmpty())break;
+        }
+        alt=max(0,y-floor-height());
     }
 }
