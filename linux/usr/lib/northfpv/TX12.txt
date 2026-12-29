@@ -1,4 +1,4 @@
-NORTH FPV 3.1    /    TX12 RADIO SETUP
+NORTH FPV 3.2    /    TX12 RADIO SETUP
 
 Keep the existing simulator mixes. The app learns the signals your device actually
 sends. It cannot read EdgeTX mix names. USB and Bluetooth can enumerate differently.
@@ -6,10 +6,10 @@ Calibrate again if the axes change, and learn the controls for each connection.
 
 1. Pair the ExpressLRS BLE Joystick in system Bluetooth settings or attach a USB
    data cable in Joystick mode. Move both sticks after connecting.
-2. Android: open Controls > Calibrate radio. Linux: open Controls > Radio & switches > Calibrate.
+2. Android: open Settings > Controls > Calibrate radio. Linux: open Settings > Controls > Radio & switches > Calibrate.
    Center both sticks by hand, including throttle. Capture center and then all
    eight endpoints as requested, keeping all other controls still.
-3. Android: open Switches > Live input. Linux: look above the binding rows in
+3. Android: open Settings > Switches > Live input. Linux: look above the binding rows in
    Controls. Move each switch separately. Axis values should change continuously
    for analog inputs. Digital inputs show a pressed key or button.
 4. Learn each switch and choose its action. For a toggle, capture up, middle,

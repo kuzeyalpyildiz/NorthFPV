@@ -59,16 +59,34 @@ final class Screen implements Hangar.Draw {
         if(glGetShaderi(sh,GL_COMPILE_STATUS)==0)throw new RuntimeException(glGetShaderInfoLog(sh));
         glAttachShader(program,sh);glDeleteShader(sh);
     }
-    void begin(int w,int h){
+    int vw,vh,left,bottom,fw,fh,cx,cy;
+    long pulse;
+    int pointer(double pos,int size,int pixels,int edge,int span,int units){
+        return (int)Math.floor((pos*pixels/size-edge)*units/span);
+    }
+    void begin(int w,int h,int width,int height){
+        fw=width;fh=height;
+        double scale=Math.min((double)fw/W,(double)fh/H);
+        vw=Math.max(1,(int)Math.round(scale*W));vh=Math.max(1,(int)Math.round(scale*H));
+        left=(fw-vw)/2;bottom=(fh-vh)/2;
         hit.clear();double[] x={0},y={0};glfwGetCursorPos(win,x,y);
-        mx=(int)(x[0]*W/w);my=(int)(y[0]*H/h);
+        mx=pointer(x[0],w,fw,left,vw,W);my=pointer(y[0],h,fh,fh-vh-bottom,vh,H);
+        if(clicked){cx=mx;cy=my;pulse=System.nanoTime();}
         g.setComposite(AlphaComposite.Clear);g.fillRect(0,0,W,H);g.setComposite(AlphaComposite.SrcOver);
     }
     void end(){
+        float age=(System.nanoTime()-pulse)/260000000f;
+        if(pulse!=0&&age>=0&&age<1){
+            int radius=9+(int)(age*28);
+            g.setColor(new Color(255,255,255,(int)(195*(1-age))));
+            g.setStroke(new BasicStroke(3));g.drawOval(cx-radius,cy-radius,2*radius,2*radius);
+        }
+        glViewport(left,bottom,vw,vh);
         glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glUseProgram(program);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture);
         glTexSubImage2D(GL_TEXTURE_2D,0,0,0,W,H,GL_BGRA,GL_UNSIGNED_BYTE,((DataBufferInt)img.getRaster().getDataBuffer()).getData());
         glDrawArrays(GL_TRIANGLES,0,3);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);
+        glViewport(0,0,fw,fh);
         if(clicked){clicked=false;for(Hit h:hit)if(h.r.contains(mx,my)){h.fn.run();break;}}
     }
     void rect(int x,int y,int w,int h,int color){g.setColor(new Color(color,true));g.fillRoundRect(x,y,w,h,20,20);}

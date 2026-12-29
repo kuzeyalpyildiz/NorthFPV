@@ -1,9 +1,9 @@
-NORTH FPV 3.1    /    WINDOWS 10 & 11 x64
+NORTH FPV 3.2    /    WINDOWS 10 & 11 x64
 
 1   Extract the whole ZIP into a normal folder.
 2   Open NorthFPV.exe in that folder. The included Windows runtime stays
     beside the launcher. There is no installer or network requirement.
-3   Read Guide.txt for new features. Select Controls > Radio & switches for TX12 calibration or use the keyboard. See TX12.txt.
+3   Read Guide.txt for new features. Select Settings > Controls > Radio & switches for TX12 calibration or use the keyboard. See TX12.txt.
 4   Select FPV Acro, Rocket 350, Custom or Hover, pick one of eight landscapes and start.
 
 For Custom, see Custom.txt. Select Use this drone after editing, then Start flight.
@@ -31,7 +31,7 @@ Keyboard defaults    V cycles weather
  Esc          Pause, back or exit from menu
  Enter        Start from menu or capture during setup
 
-Use Controls > Next device to cycle connected joysticks. Calibration and
+Use Settings > Controls > Next device to cycle connected joysticks. Calibration and
 bindings are saved locally for a device GUID. Windows and Android keep their
 own settings. A controller disconnect returns an active radio flight to menu.
 

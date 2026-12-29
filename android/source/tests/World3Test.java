@@ -69,11 +69,25 @@ public class World3Test {
         int[] tuning=new int[10],hi=new int[10],inc=new int[10];
         java.util.Arrays.fill(hi,100);java.util.Arrays.fill(inc,1);
         h.setup(tuning,new int[10],hi,inc);h.section=3;
-        h.input(345,236,false,false);
-        verify(tuning[8]>45&&tuning[8]<55&&tuning[1]==0,"desktop graphics slider");
+        h.input(740,290,false,false);
+        verify(tuning[8]==1&&tuning[1]==0,"desktop graphics preset");
         h=new Hangar(new Dynamics.Build(),true);h.setup(tuning,new int[10],hi,inc);h.section=3;
-        h.input(345,236,false,false);
-        verify(tuning[1]>45&&tuning[1]<55&&tuning[0]==0,"mobile graphics slider");
+        h.input(740,290,false,false);
+        verify(tuning[1]==1&&tuning[0]==0,"mobile graphics preset");
+        verify(h.input(720,35,false,false)==Hangar.OPTIONS,"single settings entry");
+        verify(h.input(140,605,false,false)==Hangar.SWITCH,"switches");
+        verify(h.input(140,526,false,false)==Hangar.INPUTS,"controls");
+        for(int tab=1;tab<=3;tab++){
+            h.input(120,222+77*tab,false,false);
+            verify(h.category==tab,"settings navigation");
+            for(int j=0;j<Hangar.rows[tab].length;j++){
+                int n=h.order[Hangar.rows[tab][j]];
+                h.input(854,231+87*j,false,false);verify(tuning[n]==50,"slider");
+                h.input(1042,231+87*j,false,true);verify(tuning[n]==100,"drag");
+                h.input(615,231+87*j,false,false);verify(tuning[n]==99,"minus");
+            }
+            h.resetCategory(new int[10]);verify(tuning[1]==1,"keep graphics");
+        }
         System.out.println("PASS native random seed range, keyboard swaps, touch modes, curve clipping, tuning");
         Dynamics f=new Dynamics(new DynamicsTest.Flat());
         f.weather=4;verify(f.breeze()>f.wind,"gusts");f.wind=0;verify(f.breeze()==0,"calm override");

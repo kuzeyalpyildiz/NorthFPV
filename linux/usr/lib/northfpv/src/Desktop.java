@@ -76,7 +76,7 @@ public class Desktop {
     void back(){
         if(page==1&&!paused&&f.impact.isEmpty())paused=true;
         else if(page==2&&(pad.step>=0||pad.row>=0||edit>=0)){pad.cancel();edit=-1;}
-        else if(page==0&&hangar.section!=0)hangar.section=hangar.section==4?2:0;
+        else if(page==0&&hangar.section!=0)hangar.section=hangar.section==4?2:hangar.section==2?3:0;
         else if(page==0)glfwSetWindowShouldClose(win,true);
         else menu(id);
     }
@@ -146,7 +146,7 @@ public class Desktop {
                 case Hangar.NEXT:menu(id+1);break;
                 case Hangar.CONTROLS:page=2;edit=-1;break;
                 case Hangar.OPTIONS:hangar.section=3;page=0;break;
-                case Hangar.DEFAULTS:System.arraycopy(defaults,0,data,0,10);saveTune();break;
+                case Hangar.DEFAULTS:hangar.resetCategory(defaults);saveTune();message("Category reset");break;
                 case Hangar.TUNED:saveTune();break;
                 case Hangar.QUIT:glfwSetWindowShouldClose(win,true);break;
                 case Hangar.PLACES:hangar.begin(id);hangar.section=1;page=0;break;
@@ -267,12 +267,16 @@ public class Desktop {
         if(!pad.ready){message("Calibrate sticks first");return;}
         pad.row=row;pad.stage=0;pad.msg="";pad.binary=false;edit=-1;
     }
+    final int[] ww={0},wh={0};
     void frame(){
         glfwPollEvents();glfwGetFramebufferSize(win,w,h);
         long now=System.nanoTime();double dt=min(.18,(now-last)*1e-9);last=now;
         if(w[0]<=0||h[0]<=0){glfwWaitEventsTimeout(.1);return;}
         update(dt);if(page==0)cam.seconds=System.nanoTime()*1e-9;if(page==1||page==0&&hangar.section==0||!world.loaded(id,s.seed))world.render(cam,w[0],h[0]);
-        glfwGetWindowSize(win,w,h);ui.begin(max(1,w[0]),max(1,h[0]));
+        if(page!=1&&(page!=0||hangar.section!=0)){
+            glClearColor(.055f,.063f,.075f,1);glClear(GL_COLOR_BUFFER_BIT);
+        }
+        glfwGetWindowSize(win,ww,wh);ui.begin(max(1,ww[0]),max(1,wh[0]),w[0],h[0]);
         switch(page){case 0:hangar(false);break;case 1:flight();break;case 2:controls();break;case 4:hangar(true);break;}
         if(now<until&&!toast.isEmpty()){ui.rect(415,116,450,47,INK);text(toast,442,146,18,LIME);}
         ui.end();
@@ -354,17 +358,25 @@ public class Desktop {
         }
         hangar.section=1;hangar.begin(id);frame();screenshot("places3");
         hangar.section=4;frame();screenshot("keyboard3");hangar.section=2;hangar.axis=2;s.curves[0][2][1]=65;frame();screenshot("input3");
-        freestyleTest();System.out.println("Desktop checks passed");
+        freestyleTest();
+        page=0;hangar.section=3;
+        for(int[] size:new int[][]{{800,600,1},{1120,480,2},{1024,640,3},{640,360,0}}){
+            glfwSetWindowSize(win,size[0],size[1]);hangar.category=size[2];frame();frame();
+            if(w[0]!=size[0]||h[0]!=size[1]||Math.abs(ui.vw*9-ui.vh*16)>9||
+               ui.pointer(ww[0]/2.,ww[0],w[0],ui.left,ui.vw,1280)!=640)throw new AssertionError("UI resize");
+            screenshot("settings"+size[0]);
+        }
+        System.out.println("Desktop checks passed");
     }
     void run(boolean test)throws Exception{
         GLFWErrorCallback.createPrint().set();if(!glfwInit())throw new IOException("GLFW startup failed");
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
-        int width=max(800,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.1",0,0);
+        int width=max(640,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
+        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.2",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
-        glfwSetWindowAspectRatio(win,16,9);glfwSetWindowSizeLimits(win,800,450,GLFW_DONT_CARE,GLFW_DONT_CARE);
+        glfwSetWindowSizeLimits(win,640,360,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());
         world.init();ui.init(win);
         glfwSetKeyCallback(win,(w,k,s,a,m)->{if(a==GLFW_PRESS)key(k);});

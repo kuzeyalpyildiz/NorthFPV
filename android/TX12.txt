@@ -1,13 +1,13 @@
-NORTH FPV 3.1   /   NAMED LIVE INPUT
+NORTH FPV 3.2   /   NAMED LIVE INPUT
 
-Open Switches > Live input. Each physical TX12 control has a separate tile.
+Open Settings > Switches > Live input. Each physical TX12 control has a separate tile.
 Last change identifies the control that just moved. Saved mappings take
 priority. The reported BLE layout previews automatically for unbound inputs.
 Waiting means the input has not yet reported. Move it once. Unmapped means
 a distinct signal still needs to be learned. Tap Raw input to inspect Android
 events. The BLE preset below is optional for assigning flight controls.
 
-Connect your calibrated radio and move the sticks. Open Switches > BLE preset
+Connect your calibrated radio and move the sticks. Open Settings > Switches > BLE preset
 and review the changes. Tap Apply preset once. Verify before starting flight.
 
 SD   Z released -100, pressed +100. Press triggers once. Default Arm / disarm
@@ -29,10 +29,10 @@ Calibrate again if the axes change, and learn the controls for each connection.
 
 1. Pair the ExpressLRS BLE Joystick in system Bluetooth settings or attach a USB
    data cable in Joystick mode. Move both sticks after connecting.
-2. Android: open Controls > Calibrate radio. Windows: open Controls > Calibrate radio.
+2. Android: open Settings > Controls > Calibrate radio. Windows: open Settings > Controls > Calibrate radio.
    Center both sticks by hand, including throttle. Capture center and then all
    eight endpoints as requested, keeping all other controls still.
-3. Android: open Switches > Live input. Windows: look above the binding rows in
+3. Android: open Settings > Switches > Live input. Windows: look above the binding rows in
    Controls. Move each switch separately. Axis values should change continuously
    for analog inputs. Digital inputs show a pressed key or button.
 4. Learn each switch and choose its action. For a toggle, capture up, middle,

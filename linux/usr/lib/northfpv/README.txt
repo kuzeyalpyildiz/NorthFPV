@@ -1,4 +1,4 @@
-NORTH FPV 3.1   /   LINUX x86-64
+NORTH FPV 3.2   /   LINUX x86-64
 
 Run northfpv from your application menu or terminal. The AppImage includes
 Java 21. If FUSE is unavailable, launch with --appimage-extract-and-run.
@@ -7,7 +7,7 @@ System packages and the portable archive use Java 17 or newer.
 
 Use an OpenGL 3.3 driver, fontconfig and an X11 or XWayland session.
 Pair the TX12 as a BLE joystick or use a USB data cable in joystick mode.
-Read Guide.txt for new features. Open Controls > Radio & switches, check the device name and calibrate. Linux device numbering
+Read Guide.txt for new features. Open Settings > Controls > Radio & switches, check the device name and calibrate. Linux device numbering
 may differ from Android. See TX12.txt, Rocket-350.txt and Custom.txt.
 World > Freestyle opens the new sites. See Guide.txt for the 12 launch routes.
 
@@ -27,7 +27,7 @@ Keyboard defaults    V cycles weather
  Esc          Pause, back or exit from menu
  Enter        Start from menu or capture during setup
 
-Use Controls > Next device to cycle connected joysticks. Calibration and
+Use Settings > Controls > Next device to cycle connected joysticks. Calibration and
 bindings are saved locally for a device GUID. Linux and Android keep their
 own settings. A controller disconnect returns an active radio flight to menu.
 

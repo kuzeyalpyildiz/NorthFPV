@@ -87,7 +87,7 @@ final class Field extends View {
     }
     void suspend(){if(page==FLY)pause(true);sound.mute();}
     void back(){
-        if(page==MENU&&hangar.section!=0){hangar.section=hangar.section==4?2:0;invalidate();}
+        if(page==MENU&&hangar.section!=0){hangar.section=hangar.section==4?2:hangar.section==2?3:0;invalidate();}
         else if(page==MENU)host.finish();
         else if(page==FLY&&!freeze&&f.impact.isEmpty())pause(true);
         else if(page==CAL){restore();page=RADIO;if(available)packet();invalidate();}
@@ -260,7 +260,7 @@ final class Field extends View {
             case Hangar.NEXT:select(id+1);break;
             case Hangar.CONTROLS:page=RADIO;if(available)packet();break;
             case Hangar.OPTIONS:hangar.section=3;page=MENU;break;
-            case Hangar.DEFAULTS:System.arraycopy(defaults,0,cfg,0,cfg.length);saveTune();break;
+            case Hangar.DEFAULTS:hangar.resetCategory(defaults);saveTune();info("Category reset");break;
             case Hangar.TUNED:saveTune();break;
             case Hangar.SWITCH:host.openBindings();break;
             case Hangar.PLACES:hangar.begin(id);hangar.section=1;page=MENU;break;
@@ -366,10 +366,24 @@ final class Field extends View {
             center(f.wait?(hover?"Center throttle to begin":"Lower throttle to begin"):"Disarmed   /   Trigger Arm",x,91,15,LIME);
         }
     }
+    float left,pulseX,pulseY;
+    long pulse;
+    final Paint ring=new Paint(Paint.ANTI_ALIAS_FLAG);
     @Override protected void onDraw(Canvas c){
-        super.onDraw(c);cv=c;s=min(getHeight()/480f,getWidth()/870f);if(s<=0)return;
-        w=getWidth()/s;h=480;top=(getHeight()/s-h)*.5f;
-        c.save();c.scale(s,s);c.translate(0,top);
+        super.onDraw(c);cv=c;
+        int padX=0,padY=0;
+        if(android.os.Build.VERSION.SDK_INT>=28&&getRootWindowInsets()!=null){
+            android.view.DisplayCutout cut=getRootWindowInsets().getDisplayCutout();
+            if(cut!=null){
+                padX=max(cut.getSafeInsetLeft(),cut.getSafeInsetRight());
+                padY=max(cut.getSafeInsetTop(),cut.getSafeInsetBottom());
+            }
+        }
+        float width=getWidth()-2*padX;
+        s=min((getHeight()-2*padY)/480f,width/870f);if(s<=0)return;
+        w=min(width/s,1120f);h=480;top=(getHeight()/s-h)*.5f;left=(getWidth()/s-w)*.5f;
+        if(page!=FLY&&(page!=MENU||hangar.section!=0))c.drawColor(INK);
+        c.save();c.scale(s,s);c.translate(left,top);
         if(page==MENU||page==BUILD)hangar();else if(page==FLY)flight();else radioPanel();
         if(!world.error.isEmpty()){rect(0,211,w,58,0,INK);center(world.error,w/2,240,17,WHITE);}
         else if(!msg.isEmpty()&&System.nanoTime()<until){
@@ -377,6 +391,12 @@ final class Field extends View {
             rect(w/2-215,y-15,430,30,8,0xf709151d);center(msg,w/2,y,13,LIME);
         }
         c.restore();
+        float age=(System.nanoTime()-pulse)/260000000f;
+        if(pulse!=0&&age>=0&&age<1){
+            ring.setStyle(Paint.Style.STROKE);ring.setStrokeWidth(2.5f*s);
+            ring.setColor(WHITE);ring.setAlpha((int)(210*(1-age)));
+            c.drawCircle(pulseX,pulseY,s*(6+age*22),ring);postInvalidateOnAnimation();
+        }
     }
     boolean inside(float x,float y,float x1,float y1,float dx,float dy){return x>=x1&&y>=y1&&x<=x1+dx&&y<=y1+dy;}
     void tap(float x,float y){
@@ -405,14 +425,20 @@ final class Field extends View {
     @Override public boolean onTouchEvent(MotionEvent e){
         if(s==0)return true;
         int what=e.getActionMasked(),idx=e.getActionIndex();
+        if(what==MotionEvent.ACTION_DOWN&&(page!=FLY||freeze||!f.impact.isEmpty())){
+            pulse=System.nanoTime();pulseX=e.getX();pulseY=e.getY();
+            playSoundEffect(android.view.SoundEffectConstants.CLICK);
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            invalidate();
+        }
         if(page==MENU||page==BUILD){
             if(what==MotionEvent.ACTION_DOWN||what==MotionEvent.ACTION_MOVE&&hangar.drag>=0)
-                garageTouch(e.getX()/s,e.getY()/s-top,what==MotionEvent.ACTION_MOVE);
+                garageTouch(e.getX()/s-left,e.getY()/s-top,what==MotionEvent.ACTION_MOVE);
             if(what==MotionEvent.ACTION_UP||what==MotionEvent.ACTION_CANCEL)hangar.drag=-1;
             return true;
         }
         if(what==MotionEvent.ACTION_DOWN||what==MotionEvent.ACTION_POINTER_DOWN){
-            float x=e.getX(idx)/s,y=e.getY(idx)/s-top;
+            float x=e.getX(idx)/s-left,y=e.getY(idx)/s-top;
             if(page==FLY&&!radio&&!freeze&&f.impact.isEmpty()&&y>=211&&abs(x-stickX(x<w*.5?0:1))<123){
                 int which=x<w*.5?0:1;if(pointer[which]==-1)pointer[which]=e.getPointerId(idx);
             }else if(what==MotionEvent.ACTION_DOWN){tap(x,y);invalidate();return true;}
@@ -424,7 +450,7 @@ final class Field extends View {
             if(what==MotionEvent.ACTION_CANCEL||p<0||p==idx&&(what==MotionEvent.ACTION_UP||what==MotionEvent.ACTION_POINTER_UP)){
                 pointer[i]=-1;axes[horizontal(i)]=0;if(vertical(i)==2)axes[2]=0;else if(hover)axes[0]=.5f;
             }else{
-                float x=(e.getX(p)/s-stickX(i))/travel(),y=(347-e.getY(p)/s+top)/travel();
+                float x=(e.getX(p)/s-left-stickX(i))/travel(),y=(347-e.getY(p)/s+top)/travel();
                 axes[horizontal(i)]=max(-1,min(1,x));
                 axes[vertical(i)]=vertical(i)==0?max(0,min(1,(1+y)*.5f)):max(-1,min(1,y));
             }

@@ -4,11 +4,11 @@ Offline drone simulator for FPV freestyle, racing and stabilized flight.
 
 ## Current source
 
-[Android 3.1](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
+[Android 3.2](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
 
-[Windows 3.1](windows/) · [Windows launcher](windows/launcher.go)
+[Windows 3.2](windows/) · [Windows launcher](windows/launcher.go)
 
-[Linux 3.1](linux/usr/lib/northfpv/) · [Linux launcher](linux/usr/bin/northfpv)
+[Linux 3.2](linux/usr/lib/northfpv/) · [Linux launcher](linux/usr/bin/northfpv)
 
 ## Release history
 
@@ -16,6 +16,7 @@ These commits reconstruct the available release snapshots in order. Commit dates
 
 | Version | Android | Windows | Linux | Changes |
 | --- | --- | --- | --- | --- |
+| v3.2 | 3.2 | 3.2 | 3.2 | Settings categories and menu feedback |
 | v3.1 | 3.1 | 3.1 | 3.1 | Freestyle maps and launch pads |
 | v3.0 | 3.0 | 3.0 | 3.0 | Rust map generation and weather |
 | v2.0 | 2.0 | 2.0 | 2.0 | Cross-platform simulator update |

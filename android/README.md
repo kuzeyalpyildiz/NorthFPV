@@ -1,6 +1,6 @@
-# North FPV 3.1
+# North FPV 3.2
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.1.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 3.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.2.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 3.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 Open **World > Freestyle** for Foundry 09, Highline, Spiral Park and Floodgate. Select Ground, the elevated pad or Precision on the Fly screen. See Guide.txt for all twelve practice lines and suggested entries. **World > Open world** contains the four original regions.
@@ -24,11 +24,11 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 - **FPV Acro** starts on the ground. Throttle controls motor power and holds the last vertical touch position after release. Start near 35% and adjust carefully to lift off. Pitch and roll command rotation rates. Counter-steer to level the aircraft. The camera tilts with the airframe.
 - **Hover** lifts to about 2.5 m over the pad. The left stick commands climb or descent. Center it for altitude hold. Release the right stick to brake and hold position. A physical non-spring throttle must be returned to halfway by hand. The neutral zone is approximately 45–55%. The gimbal keeps the horizon level in roll. Watch for ground rising in front of you.
 - **HUD** shows the bearing and distance to launch, flight time, height above the local surface (AGL), ground speed and processed throttle. At home the direction indicator changes to a circle. The home arrow points horizontally and does not account for obstacles.
-- **Tuning** changes wind, graphics, sound, field of view, camera angles, Acro rates, expo, mass and peak thrust. Eco lowers rendering resolution and view distance and disables cast shadows. Medium and High use higher resolutions and nearby shadows. The throttle estimate assumes level flight at launch elevation. Changes persist locally.
+- **Settings** changes wind, graphics, sound, field of view, camera angles, Acro rates, expo, mass and peak thrust. Eco lowers rendering resolution and view distance and disables cast shadows. Medium and High use higher resolutions and nearby shadows. The throttle estimate assumes level flight at launch elevation. Changes persist locally.
 
 ## RadioMaster TX12
 
-See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Controls > Calibrate radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 3.0 profiles load automatically when the device identity matches. No firmware changes are included.
+See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Settings > Controls > Calibrate radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 3.0 profiles load automatically when the device identity matches. No firmware changes are included.
 
 ## Model and scope
 

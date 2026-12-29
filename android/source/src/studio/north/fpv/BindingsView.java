@@ -40,7 +40,10 @@ final class BindingsView extends LinearLayout {
     }
     private TextView button(LinearLayout r,String label,float weight,boolean highlight,Runnable fn){
         TextView t=box(r,label,weight,43,13,FG);shade(t,highlight);t.setGravity(Gravity.CENTER);
-        t.setOnClickListener(v->fn.run());return t;
+        t.setMaxLines(2);
+        t.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        t.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x66ffffff),null,new android.graphics.drawable.ColorDrawable(FG)));
+        t.setOnClickListener(v->{v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);fn.run();});return t;
     }
     BindingsView(MainActivity a){
         super(a);host=a;bank=a.bank;

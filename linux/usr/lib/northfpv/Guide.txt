@@ -1,4 +1,22 @@
-NORTHFPV 3.1   /   FREESTYLE
+NORTHFPV 3.2   /   SETTINGS
+
+Choose Settings in the top bar. Changes save immediately. Reset affects
+only the displayed category. Done returns to Fly.
+
+Graphics    Choose Eco, Medium or High.
+Sound       Drag motor volume to zero to mute the motors.
+Camera      Adjust field of view, FPV angle and Hover gimbal.
+Flight      Change wind, Acro rate, expo, quad mass and peak thrust.
+Controls    Edit stick profiles, keyboard or touch layout and radio setup.
+Switches    On Android, open Settings > Switches. On desktop, open
+            Settings > Controls > Radio & switches.
+
+Use the + and minus buttons for fine adjustments or drag the track.
+A fading ring marks clicks and taps. Android also requests system click
+and haptic feedback when enabled. Desktop windows can resize freely down
+to 640 x 360. Extra space around menus preserves their proportions.
+
+FREESTYLE
 
 Open World > Freestyle. Select a site and press Use this world.
 On Fly, choose a launch pad along the bottom, then Start flight.
@@ -79,20 +97,20 @@ Weather and graphics
   is simulated offline. This simulator has no connection to real aircraft.
 
 Controls
-  Open Controls and choose one of three saved stick profiles. Select an
+  Open Settings > Controls and choose one of three saved stick profiles. Select an
   axis, then drag a slider or tap minus and plus. The graph compares
   input with the signal sent to the flight model before aircraft rates
-  and expo. Tuning and Workshop may add their own expo. A sensitivity
+  and expo. Flight and Workshop may add their own expo. A sensitivity
   below 100% limits maximum command. Above 100% reaches it sooner.
   Reset axis restores one channel. Inversion of throttle applies only
   to the radio. Verify the low end and center in Controls before takeoff.
   Acro holds manual throttle. In Hover, manually center the radio throttle
   to hold altitude. Touch and keyboard throttle recenter in Hover only.
 
-  Android     Controls > Calibrate radio. Use Switches for SA to SF and
+  Android     Settings > Controls > Calibrate radio. Use Settings > Switches for SA to SF and
               S1 / S2. Controls > Touch layout selects modes 1 through 4,
               pad opacity and stick travel. Mode 2 is throttle on the left.
-  Desktop     Controls > Radio & switches to learn a radio. Select Keyboard
+  Desktop     Settings > Controls > Radio & switches to learn a radio. Select Keyboard
               to change movement and action keys. Select an existing key
               to swap. Esc cancels key capture. Space pauses, F11 changes
               display mode, and left Shift gives fine throttle control.

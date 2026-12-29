@@ -47,10 +47,10 @@ final class Hangar {
             g.line(x+(k==1?10:0),51,x+(k==1?0:10),27,6,ACCENT);
         }
         t("NORTH",92,39,23,WHITE);t("FPV",183,39,23,ACCENT);
-        String[] nav={"Fly","World","Workshop","Controls","Tuning",mobile?"Switches":"Exit"};
+        String[] nav=mobile?new String[]{"Fly","World","Workshop","Settings"}:new String[]{"Fly","World","Workshop","Settings","Exit"};
         for(int i=0;i<nav.length;i++){
             int x=261+i*133;
-            boolean active=i==(editing?2:section==2||section==4?3:section==3?4:section);
+            boolean active=i==(editing?2:section>=2?3:section);
             center(nav[i],x+66,39,18,active?WHITE:over(x,0,133,78)?ACCENT:GRAY);
             if(active)box(x+30,73,72,4,0,ACCENT);
         }
@@ -220,33 +220,63 @@ final class Hangar {
     }
     void adjust(int i,int x,int dir){
         int n=order[i],a=low[n],z=upper[n];
-        int u=dir==0?a+step[n]*round((z-a)*(x-116-600*(i/5))/(443f*step[n])):values[n]+step[n]*dir;
+        int u=dir==0?a+step[n]*round((z-a)*(x-666)/(376f*step[n])):values[n]+step[n]*dir;
         values[n]=max(a,min(z,u));
     }
+    int category;
+    static final String[] categories={"Graphics","Sound","Camera","Flight","Controls","Switches"};
+    static final int[][] rows={{0},{1},{3,4,5},{2,6,7,8,9}};
+    static final String[] tips={"High adds real-time reflections. Choose Eco for slower devices.",
+        "Set motor volume to zero to mute the motors.",
+        "Adjust the onboard view for FPV and the gimbal for Hover.",
+        "Set wind to zero for calm air. Custom aircraft use Workshop tuning."};
+    static final String[] quality={"Eco","Medium","High"};
     void tuning(String input){
         box(0,0,1280,720,0,BG);header(false,input);
-        t("Flight tuning",45,133,33,WHITE);
-        button("Defaults",851,106,180,55,false);button("Done",1044,106,183,55,true);
-        for(int i=0;i<10;i++){
-            int x=45+600*(i/5),y=195+87*(i%5),n=order[i],v=values[n];
-            box(x,y,582,78,7,SURFACE);
-            t(SETTINGS[i],x+23,y+23,18,WHITE);
-            String val=i==0?new String[]{"Eco","Medium","High"}[v]:i==1||i==7?v+"%":i==2?v/10f+" m/s":i==9?v/10f+" N":i==8?v+" g":v+(i==6?"°/s":"°");
-            center(val,x+505,y+23,18,ACCENT);
-            int u=round(443f*(v-low[n])/(upper[n]-low[n]));
-            box(x+71,y+53,443,4,2,EDGE);box(x+71,y+53,u,4,2,ACCENT);box(x+62+u,y+46,18,18,9,WHITE);
-            center("−",x+30,y+53,25,GRAY);center("+",x+551,y+53,25,GRAY);
+        t("Settings",46,136,36,WHITE);
+        button("Reset "+categories[category],802,106,239,58,false);
+        button("Done",1056,106,178,58,true);
+        for(int i=0;i<(mobile?6:5);i++){
+            int y=194+77*i;
+            boolean on=category==i;
+            box(46,y,282,65,8,on?ACCENT:over(46,y,282,65)?EDGE:SURFACE);
+            t(categories[i],69,y+32,21,on?DARK:WHITE);
+            if(i>=4)chevron(295,y+32,1,GRAY);
         }
-        note("High adds real-time reflections. Set wind to zero for calm air in any weather.",46,665,17,GRAY);
-        t("Custom aircraft use Workshop settings",880,665,16,GRAY);
+        for(int j=0;j<rows[category].length;j++){
+            int i=rows[category][j],y=194+87*j,n=order[i],v=values[n];
+            if(i==0){
+                t("Render quality",380,y+21,22,WHITE);
+                for(int k=0;k<3;k++)button(quality[k],380+k*288,y+61,275,85,v==k);
+                continue;
+            }
+            box(380,y,854,78,7,SURFACE);
+            t(SETTINGS[i],404,y+39,20,WHITE);
+            String val=i==1||i==7?v+"%":i==2?v/10f+" m/s":i==9?v/10f+" N":i==8?v+" g":v+(i==6?"°/s":"°");
+            center(val,1163,y+39,19,ACCENT);
+            int u=round(376f*(v-low[n])/(upper[n]-low[n]));
+            box(666,y+37,376,5,2,EDGE);box(666,y+37,u,5,2,ACCENT);box(656+u,y+29,20,20,10,WHITE);
+            button("−",592,y+11,54,56,false);button("+",1062,y+11,54,56,false);
+        }
+        note(tips[category],380,665,18,GRAY);
+    }
+    void resetCategory(int[] defaults){
+        for(int i:rows[category])values[order[i]]=defaults[order[i]];
     }
     int tuningClick(int x,int y){
-        if(over(851,102,180,63))return DEFAULTS;
-        if(over(1044,102,183,63))return HOME;
-        for(int i=0;i<10;i++){
-            int a=45+600*(i/5);
-            if(over(a,195+87*(i%5),582,78)){
-                int dir=x<a+59?-1:x>a+525?1:0;
+        if(over(802,106,239,58))return DEFAULTS;
+        if(over(1056,106,178,58))return HOME;
+        for(int i=0;i<(mobile?6:5);i++)if(over(46,194+77*i,282,65)){
+            if(i>=4)return i==4?INPUTS:SWITCH;
+            category=i;return 15;
+        }
+        if(category==0){
+            for(int k=0;k<3;k++)if(over(380+k*288,255,275,85)){
+                values[order[0]]=k;return TUNED;
+            }
+        }else for(int j=0;j<rows[category].length;j++){
+            if(over(592,194+87*j,524,78)){
+                int i=rows[category][j],dir=x<646?-1:x>=1062?1:0;
                 if(dir==0)drag=100+i;
                 adjust(i,x,dir);return TUNED;
             }
@@ -394,7 +424,7 @@ final class Hangar {
         px=x;py=y;
         if(move){if(drag<0)return -1;if(drag>=100){adjust(drag-100,x,0);return TUNED;}if(drag>=50){curveSlide(x);return PROFILE;}slide(x);return 14;}
         drag=-1;listen=-1;
-        if(over(261,0,798,78))return new int[]{HOME,PLACES,EDIT,INPUTS,OPTIONS,mobile?SWITCH:QUIT}[(x-261)/133];
+        if(over(261,0,mobile?532:665,78))return new int[]{HOME,PLACES,EDIT,OPTIONS,QUIT}[(x-261)/133];
         if(!editing){
             if(section==3)return tuningClick(x,y);
             if(section==4)return layoutClick(x,y);
@@ -422,7 +452,7 @@ final class Hangar {
                 if(over(945,531,285,61)){s.reset(axis);return PROFILE;}
                 if(over(46,619,199,67)){section=4;return 15;}
                 if(over(656,619,276,67))return CONTROLS;
-                if(over(945,619,285,67))return HOME;
+                if(over(945,619,285,67))return OPTIONS;
                 for(int j=0;j<3;j++)if(over(634,301+j*82,610,51)){
                     if(x<684||x>1189)v[j]=max(Session.MIN[j],min(Session.MAX[j],v[j]+(x<684?-1:1)));
                     else {drag=50+j;curveSlide(x);}
