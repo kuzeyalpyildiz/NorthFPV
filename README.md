@@ -4,7 +4,7 @@ Offline drone simulator for FPV freestyle, racing and stabilized flight.
 
 ## Current source
 
-[Android 1.1](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
+[Android 1.2](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
 
 ## Release history
 
@@ -12,6 +12,7 @@ These commits reconstruct the available release snapshots in order. Commit dates
 
 | Tag | Android | Windows | Linux | Changes |
 | --- | --- | --- | --- | --- |
+| v1.2 | 1.2 | — | — | Android maps and native flight |
 | v1.1 | 1.1 | — | — | Android and web source |
 | v1.0 | 1.0 | — | — | First archived release and browser build |
 

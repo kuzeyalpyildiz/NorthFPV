@@ -1,16 +1,43 @@
-# North FPV 1.1
+# North FPV 1.2
 
-A free, offline Android flight simulator. The Alpine Lake map includes a runway, gates, hangars, a pier and a viaduct. Free flight is untimed. There are no ads, accounts, network calls, paid unlocks or real drone controls.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.2.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.1. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
-## New in 1.1 · TX12 switches
+## Start a flight
 
-Install the APK at the root of this ZIP. Version 1.1 is signed for an in-place update from 1.0. The Android app supports four three-position toggles and two momentary buttons. All 14 action slots begin unassigned. The two fields share the same switch profile, stored locally under the name and vendor/product IDs Android reports for your controller. A second radio presenting identical IDs and name will share it. The optional browser build has no Android switch editor.
+Use the arrows in the lower right to switch environments. Pick **FPV Acro** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
 
-### Send six distinct controls over USB
+| Environment | Suggested line |
+| --- | --- |
+| Alpine Lake | Follow the runway through the first two gates, bank left into the open hangars or fly beneath the viaduct over the lake. |
+| Copper Narrows | Follow the river through the canyon, pass below the road bridge and climb above the mesa tops. |
+| Eastport | Fly between the container stacks to the left, thread a crane on the right, then sweep over the cargo channel. |
+| Glass District | Follow the avenue between the towers. Climb beside a glass facade, dive back toward the park and practice rooftop approaches. |
 
-Use a separate simulator model. Leave the four stick outputs on CH1–CH4 and keep them independent. If using the Classic EdgeTX USB joystick layout, try the following assignments in the model's Mixes page. One unmodified source per channel, with weight 100%, is a good starting point.
+These are fictional, procedurally generated landscapes. The simulator keeps nearby sections in memory and builds new sections as the aircraft moves. Return to the same coordinates to see the same scenery. Haze, distance detail and the graphics preset affect visibility. Crossing the visible horizon does not end a flight. Far scenery can change detail as you approach. The center of each map contains the launch pad.
 
-| TX12 control | Example output | Input to learn |
+## Flight controls
+
+- **Mode 2 touch controls** use left vertical for throttle or climb, left horizontal for yaw, right vertical for pitch or forward motion and right horizontal for roll or sideways motion. Both sticks work together.
+- **FPV Acro** starts on the ground. Throttle controls motor power and holds the last vertical touch position after release. Start near 35% and adjust carefully to lift off. Pitch and roll command rotation rates. Counter-steer to level the aircraft. The camera tilts with the airframe.
+- **Hover** lifts to about 2.5 m over the pad. The left stick commands climb or descent. Center it for altitude hold. Release the right stick to brake and hold position. A physical non-spring throttle must be returned to halfway by hand. The neutral zone is approximately 45–55%. The gimbal keeps the horizon level in roll. Watch for ground rising in front of you.
+- **HUD** shows the bearing and distance to launch, flight time, height above the local surface (AGL), total speed and actual throttle stick position. At home the direction indicator changes to a circle. The home arrow points horizontally and does not account for obstacles.
+- **Tuning** changes wind, graphics, sound, field of view, camera angles, Acro rates, expo, mass and peak thrust. Eco lowers rendering resolution and view distance and disables cast shadows. Medium and High use higher resolutions and nearby shadows. The throttle estimate assumes level flight at launch elevation. Changes persist locally.
+
+## RadioMaster TX12
+
+1. Use a dedicated simulator model. Set up four independent stick channels. Connect the radio's USB data port to a phone supporting USB host mode with a data cable and an OTG adapter if needed. Select USB Joystick (HID) on the transmitter.
+2. Move both sticks, then open **Radio** or **Set up TX12**. Tap **Calibrate** once Android reports four or more joystick axes.
+3. Center both sticks by hand, including the throttle. Tap **Capture**. Hold each requested endpoint while tapping Capture, leaving every other control centered. The app learns channel order, reversal and endpoints.
+4. Calibration activates the radio. Open the TX12 panel to check the meters. Throttle should read 0% at bottom, 50% at center and 100% at top. Yaw right, pitch forward and roll right should read positive. Choose **Use radio** or **Use touch**.
+5. At launch and after reset, lower the throttle for Acro or center it for Hover. If manual arming is configured, trigger Arm after setting the throttle.
+
+Stick and switch data are saved by the name and vendor/product IDs reported to Android. Two controllers with identical identifiers share a profile. Recalibrate after changing mixer or USB layout. Previous native 1.1 switch bindings use the same profile keys. Recalibrate the sticks once on first use of 1.2. Disconnecting the active radio returns to the menu.
+
+### Four toggles and two push switches
+
+The 14 action slots cover three positions each on four switches and one press each on two buttons. Use independent signals. In the classic joystick layout this example is a starting point. Use the model Mixes page with a single source per channel and 100% weight.
+
+| TX12 control | Example output | Capture order |
 | --- | --- | --- |
 | SB | CH5 | Up, middle, down |
 | SC | CH6 | Up, middle, down |
@@ -19,83 +46,46 @@ Use a separate simulator model. Leave the four stick outputs on CH1–CH4 and ke
 | SA | CH9 | Released, pressed |
 | SD | CH10 | Released, pressed |
 
-Android input exposure depends on the phone, adapter, firmware and joystick mode. The order is an example. The app learns the actual Android signals. Use a three-value axis or distinct gamepad button states for each toggle. A single binary button cannot convey all three positions. If one position never registers, check the channel monitor and USB mapping. A D-pad or hat axis can also be learned. For background see the [EdgeTX joystick manual](https://manual.edgetx.org/color-radios/model-settings/model-setup/usb-joystick).
+Actual Android signals depend on the phone, adapter, radio firmware and joystick layout. Use a three-value axis or distinct gamepad button states for each toggle. A single binary button cannot convey all three positions. If positions cannot be distinguished, check the channel monitor and USB mapping. See the [EdgeTX joystick manual](https://manual.edgetx.org/color-radios/model-settings/model-setup/usb-joystick).
 
-### Bind, test and fly
+1. Calibrate the sticks, open **Switches**, then tap **Learn** next to a switch. Move only that switch. Capture its positions in the displayed order. Tap an input name to relearn or clear it. Stick channels and duplicate sources are rejected.
+2. Tap Up, Middle, Down or Press to assign an action. Choose None to clear one. All changes save immediately. Move your switches in the editor to check the highlighted positions. The editor does not execute actions.
+3. Tap **Done**, select the radio, and start a flight. Move a switch to trigger its action. Toggle positions must settle for 75 ms. Passing through Middle quickly skips that action. Each push fires once until released.
 
-1. Power on the radio, choose USB Joystick (HID), move the sticks, and finish the stick calibration described below. Lite remembers the learned switches between sessions but requires fresh stick calibration.
-2. In Alpine Lake, tap the controller button, then **Switch bindings**. In Lite, tap **Switches** on the practice field menu.
-3. Tap **Learn** beside SB. Move only SB and tap Capture while holding each requested position. Repeat for SC, SE and SF. For SA and SD capture the released state first, then hold the button down while capturing its pressed state. Relearn or clear a source by tapping its input name. Calibrated stick channels and duplicate inputs are rejected.
-4. Tap the Up, Middle, Down or Press cell to choose its action. Select None to clear that action. Assignments save immediately. You can choose actions before you plug in a radio. They are the starting choices for new radio profiles.
-5. Flip the switches on the bindings screen. The active positions light up in green without executing actions. Tap Done and choose Use radio in Alpine Lake. In Lite, stick calibration activates the radio automatically. Start a flight from the screen.
-6. Actions fire only on changes during radio flight. Move a switch after starting. A toggle needs to stay in a new detent for about 75 ms. Passing quickly through Middle skips that action. Holding a push button fires once. Release and press again to repeat.
-
-| Example setup | Up | Middle | Down |
+| Example | Up | Middle | Down |
 | --- | --- | --- | --- |
 | SB | Disarm | None | Arm |
 | SC | FPV Acro | None | Hover |
 | SE | Slow rates | Normal rates | Fast rates |
 | SF | Tilt up 5° | Reset tilt | Tilt down 5° |
 
-For example, use SA to pause or resume and SD to reset. To step camera tilt repeatedly, bind tilt to a push button or leave Middle empty. Other choices include separate Pause and Resume, Arm / disarm, Show / hide HUD and Exit to menu.
+Try SA for Pause / resume and SD for Reset flight. Other actions include Arm / disarm, separate Pause and Resume, Show / hide HUD and Exit to menu. Mapping Arm or Arm / disarm to a learned control enables manual arming. Disarm cuts simulated motor power. A mode change keeps attitude, position and velocity. Match the throttle to the new mode. Rates use 58%, 100% and 128% of normal response. Tilt and rate adjustments made with a switch reset on a new flight.
 
-Learning a control with Arm or Arm / disarm assigned enables manual arming. After each start or reset put throttle fully down in Acro or at the midpoint in Hover, then trigger Arm. Disarm cuts simulated thrust and can cause a crash. Pause freezes flight. When paused, use Resume, Pause / resume, Reset flight or Exit to menu. On mode changes in the air the simulator preserves position and velocity. Move the throttle to match the new mode. Rates affect angular speed in Acro and yaw and horizontal speed in Hover. Rate choices use 58%, 100% and 128% of the normal response. Tilt and rate changes are temporary.
+## Model and scope
 
-## Two fields
+The simulation integrates at 240 Hz. It uses four individual motor speeds, an X-frame mixer, motor lag, rigid-body angular dynamics, mass and inertia, thrust relative to attitude, quadratic air drag, wind, altitude-dependent density, gravity, ground effect, temporary voltage sag and an approximate rotor-wake disturbance during descent. Hover adds altitude, velocity, attitude and position controllers with braking and crosswind compensation. The default Acro profile uses a 680 g quad with 40.8 N peak thrust. The stabilized profile uses 910 g and 25.2 N.
 
-**Alpine Lake** is the full 3D scene and flight model described below. It needs hardware-accelerated WebGL. The full scene was tested in desktop Chromium. The Android 13 software emulator used for testing experienced WebView renderer crashes, so the app includes an independent native fallback. The full scene has not been verified on physical Android hardware.
+This is a physical approximation for practice. The coefficients are estimates without calibration against flight logs from a particular drone. No real aircraft firmware or manufacturer-specific autopilot is emulated. There is no battery depletion timer. Structures and vegetation use simplified collision volumes, some decorative details have no collider, and impacts do not model deformable parts. Ground collision samples the near terrain triangles. Display performance and USB mapping depend on the device.
 
-**Lite practice field** is available from the loading screen and flight settings. It opens automatically if the WebView renderer process exits. Both modes were flight-tested on this field in the Android 13 emulator. Lite uses a native Canvas projection, a flat runway with six gates, simplified dynamics, touch sticks and USB calibration. Only the gates and the ground have collision checks. Lite uses fixed settings, no audio and a 450 m radius. The speed readout in Lite is horizontal speed. Use Menu to leave a flight. The previous field choice is remembered. Choose Alpine Lake on the Lite menu to switch back.
+## Build and verify
 
-Lite calibration is separate and lasts only for the session. Move both sticks and tap Calibrate radio. Capture center and all endpoints as described below. Radio is selected immediately after the last capture. The Lite menu displays throttle percentage. Tap Use touch to return to touchscreen controls. The stick calibration in Lite lasts one session. The switch assignments are saved separately.
+Source is included under the MIT License. See assets/CREDITS.txt for photography and font licenses. This release uses native Android OpenGL ES and has no WebView or external runtime dependencies.
 
-The optional browser copy runs the full Alpine Lake scene without Android WebView. Open the HTML in a WebGL-capable browser in landscape. Controller support there depends on the browser Gamepad API. Run python3 browser_copy.py to rebuild this standalone HTML file from source.
+To run the desktop tests, install JDK 17 or newer and use a Bash shell in this directory.
 
-## Get flying
+```sh
+bash test.sh
+```
 
-Install the included release APK separately on a phone running Android 8 or later with hardware-accelerated WebGL and an up-to-date Android System WebView. Turn the phone sideways. Try Hover first to learn the two sticks. Use the gear button for camera tilt, wind, sound, field of view and graphics. If frame times are uneven, choose Performance, then reopen the app for the lowest GPU load.
+Tests exercise 14 assignments, controller signal conflicts, motor-off acceleration, flips, throttle response, wind, braking, long flights on every landscape, a low-altitude urban flight, mesh consistency and obstacle contacts.
 
-- **FPV Acro** starts on the pad. Throttle sets motor power directly. The left touch stick keeps its vertical position when released. Ease up to about 35% with the default quad and adjust in small increments. The other axes command rotation rates. To level after pitching forward, briefly command the opposite direction. The camera is rigidly attached to the frame.
-- **Hover** takes off to about 2.5 m above the pad. Use left stick up or down for climb or descent. Center it to hold altitude. The right stick commands horizontal motion. Release it to brake and hold position. The camera stays level in roll and you can change its pitch in settings. With a physical non-spring throttle, put the stick back at halfway by hand. The center dead zone covers about 45–55%.
-- **Touch Mode 2** uses left vertical for throttle or climb, left horizontal for yaw, right vertical for pitch or forward motion, and right horizontal for roll or sideways motion. Both touch sticks can be used simultaneously.
-- **HUD** shows heading, a green arrow toward the launch pad when more than 6 m away, distance home, elapsed time, height above the terrain or water, and 3D speed. THR is Acro throttle. LIFT is the signed climb command in Hover. The loop arrow resets instantly. Pause to change settings or go back to the airfield.
-- The simulation area ends at a 565 m radius from the field center and 330 m above runway elevation. A message warns you near the boundary. Use the home arrow to turn back. Hard landings, obstacle strikes and water contact end a flight. Tap Fly again to reset.
-
-## Using a RadioMaster TX12 or another USB joystick
-
-1. Power on the transmitter with a simulator model that outputs four independent stick channels. Use the radio's USB data port, a USB data cable and a phone with USB host support. Use an OTG adapter if needed. Select USB Joystick (HID) on the transmitter. The app does not connect to an actual aircraft.
-2. Move both sticks, tap the controller button at the top of the home screen and select Calibrate sticks. The calibration option appears after Android reports at least four joystick axes.
-3. Center **both** sticks by hand, including the throttle. Tap Capture. Follow the eight endpoint prompts. For each step, keep all other axes centered, hold the requested endpoint and tap Capture. This learns channel assignments, reversal and endpoints. Keep switches unchanged during calibration.
-4. Check the meters. Throttle should read 0% at bottom, 50% halfway, 100% at top and stay wherever you leave it. Check yaw right, pitch forward and roll right read positive. Tap Use radio. The profile is saved locally by device name and vendor/product ID.
-5. Start with throttle fully down for Acro or at halfway for Hover. If the radio is unplugged in flight, the app pauses. Reconnect and move the sticks, or return to the airfield and select touch.
-
-If no axes appear, check the data cable, USB host capability, the transmitter's joystick model and the phone's input-device recognition. Android has to expose the radio as a joystick. The app reads Android joystick events and does not include custom HID drivers. No particular TX12 firmware or phone combination is guaranteed.
-
-## Simulation model
-
-The physics loop uses a fixed 1/240 s integration step in SI units, independent of rendering. The X quad uses quaternion attitude, diagonal body inertia, body rate control with torque mixing, four lagged motor speeds and squared-speed thrust. Forces include gravity, per-axis drag, rotor damping, an optional crosswind and a small ground effect. The default Acro model weighs 680 g with 40.8 N total peak thrust. Settings allow changing both. Hover uses cascaded position, velocity and attitude control with a stabilized camera. The scene and motor sounds are generated on the device.
-
-This is a training approximation. It has no measured motor/propeller curves, detailed propwash, battery discharge, camera-link delay, obstacle avoidance or GPS errors. The hover controller uses simulated position directly. Collisions use simple volumes and terrain samples. No specific aircraft, flight controller or manufacturer's firmware is reproduced. The app has not been tuned against real flight logs.
-
-## Build from source
-
-Use Bash, Java 17+ with keytool and javac, Android SDK Platform 35, Build Tools 35.0.0, and zip. No Gradle dependencies are needed. On Linux or macOS run from this folder.
+For Android builds install Android SDK platform 35 and Build Tools 35.0.0, JDK 17+, Bash and zip. Set ANDROID_HOME to your SDK and BUILD_PASSWORD to a private local keystore password of at least six characters.
 
 ```sh
 export ANDROID_HOME="$HOME/Android/Sdk"
-read -r -s -p "Local signing password (at least 6 characters) " BUILD_PASSWORD
+read -rsp "Local keystore password " BUILD_PASSWORD
 export BUILD_PASSWORD
-./build.sh
-unset BUILD_PASSWORD
+bash build.sh
 ```
 
-Keep the generated signing key at ~/.northfpv/build.jks and its password private. You can choose another key path with SIGNING_KEY. Your local key differs from the packaged release key. To install your own build over the same package ID, first remove any differently signed installation. Removing the app clears settings and calibration. Set ECJ to an Eclipse compiler jar to use ECJ instead of javac. ANDROID_JAR and BUILD_TOOLS override SDK paths.
-
-## Tests and layout
-
-- To check the Android switch decoder with a desktop JDK, run `javac -d out src/studio/north/fpv/SwitchBank.java tests/SwitchBankTest.java` and then `java -cp out studio.north.fpv.SwitchBankTest`.
-- Run `node tests/flight.cjs` for flight dynamics checks.
-- With Python Playwright and Chromium installed, run `python tests/ui.py` for automated touch and synthetic controller tests. Set CHROME to a specific Chromium executable if needed. These tests do not exercise a real transmitter.
-- The Android Activity under src forwards joystick axes and handles immersive landscape mode, pause, disconnection and back navigation. Its WebView loads assets/index.html from the APK.
-- assets/flight.js contains dynamics. world.js and model.js build geometry. controls.js maps sticks. app.js drives the UI and render loop. For a desktop preview open assets/index.html in a modern WebGL browser.
-- The bundled Three.js 0.160.1 library is MIT licensed. Inter and Barlow Condensed use the SIL Open Font License. Their licenses are under assets. Original source is provided under the MIT license in LICENSE.
+The script creates a local keystore under ~/.northfpv on the first build. Override SIGNING_KEY, BUILD_TOOLS or ANDROID_JAR to use other local paths. Set ECJ to an Eclipse compiler JAR to use it instead of javac. The distributed signing key is excluded. A locally signed build has a different identity, so use a separate test device or uninstall the distributed app first if you intend to replace it. Uninstallation clears local settings.

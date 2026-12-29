@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Desktop JVM checks for controller input, dynamics, geometry and world traversal.
+set -euo pipefail
+cd "$(dirname "$0")"
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+base=src/studio/north/fpv
+files=("$base"/{Atlas,Mesh,Scenery,Dynamics,SwitchBank}.java tests/*.java)
+if [ -n "${ECJ:-}" ]; then
+    java -jar "$ECJ" -1.8 -proc:none -d "$out" "${files[@]}"
+else
+    javac -encoding UTF-8 -d "$out" "${files[@]}"
+fi
+for test in SwitchBankTest DynamicsTest WorldTest; do
+    java -cp "$out" studio.north.fpv."$test"
+done

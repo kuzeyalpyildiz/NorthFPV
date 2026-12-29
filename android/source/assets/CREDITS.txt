@@ -1,0 +1,23 @@
+North FPV 1.2
+Original simulator code and generated scenery under the MIT License.
+This simulator has no affiliation with any transmitter or aircraft manufacturer.
+
+Surface photography and skies from Poly Haven, licensed under CC0 1.0
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Terrain and surfaces
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/aerial_rocks_02
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/cracked_concrete_wall
+https://polyhaven.com/a/rock_ground_02
+
+Sky lighting panoramas converted from HDR to display-referred JPEG
+day.jpg     https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+clear.jpg   https://polyhaven.com/a/qwantani_puresky
+gold.jpg    https://polyhaven.com/a/kloppenheim_06_puresky
+
+Inter and Barlow Condensed under the SIL Open Font License 1.1
+See inter-LICENSE.txt and barlowcondensed-LICENSE.txt.
+Motor and wind sound are synthesized in real time.

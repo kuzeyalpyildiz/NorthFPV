@@ -10,7 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import static studio.north.fpv.SwitchBank.*;
 
-/** The two Android renderers share this native overlay and the same switch profiles. */
+/** USB switch editor shared by both flight modes. */
 final class BindingsView extends LinearLayout {
     static final int BG=0xff101b26, LIME=0xffc6fc43,FG=0xfff4f7fa, DIM=0xffa7bac9, CARD=0xff213342;
     private final MainActivity host;
