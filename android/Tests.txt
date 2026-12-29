@@ -6,32 +6,40 @@ Custom 10 km/h: 10.000, 2.50 m altitude
 Custom 140 km/h: 140.000, 2.50 m altitude
 Custom 500 km/h: 500.000, 2.50 m altitude
 PASS Custom flight and defaults
-0-300 3.975 s, 18s 349.995 km/h, altitude 2.50 m, distance 1538.3 m 
-Full bank 2s heading -46.5 degrees, speed 277.8 km/h
+Frame 0  2s climb 14.90 m/s  roll 117.3 degrees
+Frame 1  2s climb 5.33 m/s  roll 98.2 degrees
+60% stick at 1s, 480g 15.78 m/s, 900g 7.77 m/s
+PASS controls, workshop, profile migration and independent flight behavior
+PASS Freestyle, 100 stress runs. Peak 76.5 m/s, 49.2 rad/s, basis drift 2.3536728e-14
+PASS Micro whoop, 100 stress runs. Peak 31.9 m/s, 49.3 rad/s, basis drift 2.4202862e-14
+PASS Camera, 100 stress runs. Peak 36.1 m/s, 6.2 rad/s, basis drift 1.5876189e-14
+PASS Rocket, 100 stress runs. Peak 121.7 m/s, 0.0 rad/s, basis drift 0.0000000
+0-300 3.975 s, 18s 349.995 km/h, altitude 2.50 m, distance 1538.1 m 
+Full bank 2s heading -46.7 degrees, speed 274.2 km/h
 PASS Rocket 350
-t 0.60  pos 0.00 58.25 0.00  speed 5.618  
+t 0.60  pos 0.00 58.22 0.00  speed 5.771  
 t 1.00  pos 0.00 0.16 0.00  speed 0.039  
-t 2.40  pos 0.00 7.97 0.00  speed 9.942  
-t 2.70  pos 0.00 10.44 0.00  speed 6.456  
-t 5.13  pos 0.00 0.16 0.00  speed 11.778  Hard landing
-t 0.28  pos 0.04 49.79 0.00  speed 1.985  
-t 0.58  pos 0.15 48.57 -0.00  speed 5.576  
+t 2.40  pos 0.00 7.70 0.00  speed 9.573  
+t 2.70  pos 0.00 10.13 0.00  speed 6.532  
+t 5.06  pos 0.00 0.16 0.00  speed 13.207  Hard landing
+t 0.28  pos 0.04 49.76 0.00  speed 2.143  
+t 0.58  pos 0.13 48.51 -0.00  speed 5.707  
 t 5.00  pos 0.00 2.66 0.00  speed 0.001  
-t 9.00  pos 0.00 2.68 -26.79  speed 10.087  
-t 15.00  pos 0.00 2.66 -34.52  speed 0.014  
-t 18.00  pos 0.14 2.69 -49.13  speed 6.385  
-t 26.00  pos 0.25 2.68 -52.81  speed 0.013  
-t 38.00  pos 0.24 2.66 -52.80  speed 0.031  
-t 41.00  pos 1.63 2.69 -64.61  speed 5.857  
-t 49.00  pos 1.79 2.68 -67.81  speed 0.077  
-t 61.00  pos 1.81 2.68 -67.85  speed 0.068  
-t 179.00  pos 1.79 490.12 -67.83  speed 4.156  
-t 359.00  pos 1.79 493.32 -1997.63  speed 10.813  
-t 1.00  pos 8008.25 601.49 0.00  speed 7.418  
+t 9.00  pos 0.00 2.66 -27.45  speed 10.434  
+t 15.00  pos 0.00 2.66 -35.72  speed 0.014  
+t 18.00  pos 0.05 2.68 -50.44  speed 6.442  
+t 26.00  pos 0.14 2.67 -54.19  speed 0.009  
+t 38.00  pos 0.14 2.66 -54.19  speed 0.036  
+t 41.00  pos 1.28 2.67 -66.46  speed 6.167  
+t 49.00  pos 0.63 2.67 -70.01  speed 0.095  
+t 61.00  pos 0.64 2.66 -70.04  speed 0.070  
+t 179.00  pos 0.63 491.96 -70.01  speed 4.171  
+t 359.00  pos 0.63 495.13 -2034.11  speed 11.000  
+t 1.00  pos 8008.93 601.58 0.00  speed 8.590  
 PASS physics
-Alpine Lake  Hover 576.4 m up, 1966.3 m out   Acro 838.4 m up, 1234.7 m out
-Copper Narrows  Hover 576.4 m up, 1966.3 m out   Acro 838.4 m up, 1234.7 m out
-Eastport  Hover 576.4 m up, 1966.3 m out   Acro 838.4 m up, 1234.7 m out
-Low city flight 2111.0 m out at 2.51 m above road
-Glass District  Hover 576.4 m up, 1966.3 m out   Acro 838.4 m up, 1234.7 m out
+Alpine Lake  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
+Copper Narrows  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
+Eastport  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
+Low city flight 2174.1 m out at 2.48 m above road
+Glass District  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
 PASS scenery, mesh and flight tests

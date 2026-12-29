@@ -1,4 +1,4 @@
-NORTH FPV 1.5   /   LINUX x86-64
+NORTH FPV 2.0   /   LINUX x86-64
 
 Run northfpv from your application menu or terminal. The AppImage includes
 Java 21. If FUSE is unavailable, launch with --appimage-extract-and-run.
@@ -15,7 +15,7 @@ Keyboard
  A / D        Yaw
  Arrow keys   Pitch and roll. In Hover these command horizontal movement.
  B            Toggle arm with throttle low in Acro or centered in Hover
- C            Rocket 350 or Custom camera. See Rocket-350.txt for the flight guide.
+ C            Toggle FPV and chase camera. See Rocket-350.txt for the flight guide.
  M            Switch mode. Match throttle before changing modes.
  Page up/down Tilt camera
  H            Toggle flight instruments

@@ -5,12 +5,12 @@ cd "$(dirname "$0")"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 base=src/studio/north/fpv
-files=("$base"/{Atlas,Mesh,Scenery,Dynamics,SwitchBank}.java tests/*.java)
+files=("$base"/{Atlas,Mesh,Scenery,Dynamics,SwitchBank,Hangar}.java tests/*.java)
 if [ -n "${ECJ:-}" ]; then
     java -jar "$ECJ" -1.8 -proc:none -d "$out" "${files[@]}"
 else
     javac -encoding UTF-8 -d "$out" "${files[@]}"
 fi
-for test in SwitchBankTest RadioTest BleTest NamedTest CustomTest RaceTest DynamicsTest WorldTest; do
+for test in SwitchBankTest RadioTest BleTest NamedTest CustomTest WorkshopTest StressTest RaceTest DynamicsTest WorldTest; do
     java -cp "$out" studio.north.fpv."$test"
 done

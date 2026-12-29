@@ -9,7 +9,7 @@ final class Rotors implements Runnable {
     private Thread thread;
     void tick(Dynamics f){
         if(f.volume==0){mute();return;}
-        float blade=f.hover?310:720;
+        float blade=f.race?960:f.hover?310:f.build!=null&&f.build.type==1?1370:720;
         a=(float)f.rpm[0]*blade;b=(float)f.rpm[1]*blade*1.013f;
         c=(float)f.rpm[2]*blade*1.006f;d=(float)f.rpm[3]*blade*.99f;
         air=(float)min(1,f.airSpeed/32);gain=f.volume/100f;

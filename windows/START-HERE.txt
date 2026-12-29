@@ -1,4 +1,4 @@
-NORTH FPV 1.5    /    WINDOWS 10 & 11 x64
+NORTH FPV 2.0    /    WINDOWS 10 & 11 x64
 
 1   Extract the whole ZIP into a normal folder.
 2   Open NorthFPV.exe in that folder. The included Windows runtime stays
@@ -6,7 +6,7 @@ NORTH FPV 1.5    /    WINDOWS 10 & 11 x64
 3   Click Controls for TX12 calibration or use the keyboard. See TX12.txt.
 4   Select FPV Acro, Rocket 350, Custom or Hover, pick one of the four landscapes and start.
 
-For Custom, see Custom.txt. Select Back after editing, then Start flight.
+For Custom, see Custom.txt. Select Use this drone after editing, then Start flight.
 
 Requires a Windows x64 PC with an OpenGL 3.3 graphics driver.
 The new launcher is unsigned. This package includes the desktop source code.
@@ -19,7 +19,7 @@ Keyboard
  A / D        Yaw
  Arrow keys   Pitch and roll. In Hover these command horizontal movement.
  B            Toggle arm with throttle low in Acro or centered in Hover
- C            Rocket 350 or Custom camera. See Rocket-350.txt for the flight guide.
+ C            Toggle FPV and chase camera. See Rocket-350.txt for the flight guide.
  M            Switch mode. Match throttle before changing modes.
  Page up/down Tilt camera
  H            Toggle flight instruments

@@ -1,31 +1,58 @@
-NORTH FPV 1.5   /   CUSTOM DRONE
+NORTHFPV 2.0    /    WORKSHOP
 
-Choose Custom in Free Flight. Adjust a setting with minus or plus. Tap Paint
-to cycle Azure, Ember, Mint, Violet and Frost. Changes save locally. Use Done
-on Android or Back on Windows, then Start flight. Select Custom again to edit.
-Defaults restores only the custom aircraft. Each platform stores one build.
+Choose Custom or Workshop. Use the arrows beside the airframe name to
+switch designs. Tap a paint swatch. Drag any slider, tap its track, or
+use minus and plus to fine-tune it. Select Use this drone and Start flight.
 
-Custom shares Rocket's X-fin airframe and assisted flight controls. Arm at
-low throttle. The aircraft lifts to about 2.5 m. Raise throttle to request
-forward speed. Lower it to brake. Bank with roll, steer with yaw, pull back
-to climb and push forward to dive. Center pitch to hold the new altitude.
-Use the menu to change aircraft. The Acro/Hover switch stays disabled here.
+The app saves a separate build for each airframe on this device. Reset
+build restores the current airframe only. The first time you open 2.0, a
+saved 1.5 Custom configuration is imported into the Rocket slot.
 
-Speed limit     10 to 500 km/h in steps of 10. Both the speed and peak
-                readouts use horizontal ground speed in Custom mode.
-Acceleration    2 to 50 m/s² of commanded forward acceleration.
-Braking         2 to 50 m/s² of commanded braking. Leave room to stop.
-Max bank        15 to 80 degrees of roll at full input.
-Climb rate      2 to 50 m/s of vertical target speed at full pitch input.
-FPV tilt        -75 to +60 degrees relative to flight direction.
-FPV view        70 to 135 degrees horizontal field of view.
-Chase angle     0 to 50 degrees downward from the chase camera.
-Yaw gain        25 to 200 percent steering response.
-Start view      FPV or Chase. Tap the camera button or press C to switch.
+FREESTYLE  /  5-inch manual quad
+Start at low throttle. Increase gently to about 34% to lift off with the
+stock build. Centering roll and pitch stops rotation. Counter-steer to level
+the frame. A larger tilt diverts lift into forward motion. Add throttle to
+maintain altitude.
 
-Radio camera or zoom assignments can override FPV settings. Wind, steering
-and drag affect actual speed. The horizontal limit applies during powered
-flight. Simulation only. High speed settings are experimental.
+MICRO WHOOP  /  ducted manual quad
+A lighter frame, short arms, smaller props and faster motors. The guards
+increase air resistance. Try the same stick movements as Freestyle to feel
+the differences in acceleration and coasting.
 
-Try a filming setup with 50 km/h, 25 degrees max bank and -15 degrees tilt.
-For fast passes try 250 km/h, 30 m/s² braking and 120 degrees FPV view.
+CAMERA  /  stabilized quad
+Start at centered throttle. Release pitch and roll to brake, then hold
+position. Adjust cruise target, bank limit, climb rate and yaw response.
+The camera stays stabilized. A heavy build with little thrust may struggle
+to lift off or reach its requested cruise speed.
+
+ROCKET  /  assisted pursuit
+Start at low throttle. Lift assist raises the drone. Throttle requests
+forward speed. Pull back to climb, push forward to dive. Bank to turn.
+Set cruise from 10 to 500 km/h. Acceleration, braking and lift share a
+limited force budget. High speed values are experimental simulator targets.
+
+BUILD NOTES
+• Flight mass includes everything carried. Static thrust is the combined
+  thrust of all four motors at full power before sag and flow corrections.
+• Aim for a thrust-to-weight ratio comfortably above 1. A low ratio warns
+  of little climb authority. Prop size and wheelbase adjust together when
+  necessary to keep neighboring blades apart.
+• Freestyle and Micro whoop use rate control. Motor lag sets spool response.
+  Expo softens the middle of the stick. Power limit reduces available thrust.
+  Speed assist starts Off. It reduces thrust near a horizontal speed target
+  and can cost altitude. It does not level the quad or instantly brake it.
+• Set camera tilt, horizontal field of view, chase angle and start view for
+  each build. Switch FPV and Chase during flight with C or the camera button.
+  A bound camera or zoom knob can override the FPV settings.
+• The HUD shows horizontal ground speed, altitude above local ground and
+  throttle. The arrow points home. In Custom, choose a different aircraft in
+  the menu. Acro/Hover mode switching remains available on the stock quads.
+• Global Tuning controls wind, graphics and volume across all builds. Its
+  stock aircraft settings do not overwrite the custom slots.
+
+Models use estimated coefficients at 240 physics steps per second. The
+three quad types simulate individual motors and body rotation. Rocket uses
+a separate assisted flight model. Performance has not been matched to
+aircraft telemetry. Obstacles use simplified collision volumes. Workshop
+renders are detailed illustrations of the four designs. Chase view uses
+lighter meshes and displays changes to quad span and propeller size.

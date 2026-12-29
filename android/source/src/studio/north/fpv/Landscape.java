@@ -20,7 +20,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         final double[] r=new double[9];
         boolean show,display;
         final double[] aircraft=new double[9];
-        int paint;double phase,cx,cy,cz;
+        int paint,kind=3;double span,prop;double phase,cx,cy,cz;
         void bank(double angle){
             for(int i=0;i<9;i+=3){
                 double a=r[i],b=r[i+1];
@@ -32,7 +32,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             System.arraycopy(r,0,aircraft,0,9);
         }
         void chase(Dynamics f,boolean external){
-            seconds=f.time;fov=f.fov;show=external;display=false;
+            kind=3;seconds=f.time;fov=f.fov;show=external;display=false;
             model(f.heading,f.climb,-f.bank);
             paint=f.build==null?0:f.build.v[10];phase=f.time*31;
             if(external){
@@ -49,7 +49,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             cx=.36*r[0]-.87*r[2];cy=.36*r[3]-.87*r[5];cz=.36*r[6]-.87*r[8];
         }
         void copy(Lens from){
-            show=from.show;display=from.display;paint=from.paint;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
+            kind=from.kind;span=from.span;prop=from.prop;show=from.show;display=from.display;paint=from.paint;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
             if(show)System.arraycopy(from.aircraft,0,aircraft,0,9);
             x=from.x;y=from.y;z=from.z;seconds=from.seconds;id=from.id;quality=from.quality;fov=from.fov;
             System.arraycopy(from.r,0,r,0,9);
@@ -72,9 +72,25 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             if(id==2){x=-8;y=35;z=82;aim(-.20,-.12);}
             if(id==3){x=-12;y=88;z=17;aim(-.15,-.32);}
         }
+        void follow(Dynamics f,boolean outside){
+            if(f.race){chase(f,outside);return;}
+            if(!outside){flight(f);return;}
+            show=true;display=false;seconds=f.time;phase=f.time*(f.cut?0:76);
+            kind=f.build==null?(f.hover?2:0):f.build.type;
+            paint=f.build==null?(f.hover?4:5):f.build.v[10];
+            span=f.build==null?(f.hover?.335:.225):f.build.v[14]*.001;
+            prop=f.build==null?(f.hover?.204:.127):f.build.v[13]*.001;
+            System.arraycopy(f.r,0,aircraft,0,9);
+            fov=84;
+            double dir=hypot(f.vx,f.vz)>3&&!f.hover?atan2(-f.vx,-f.vz):f.heading();
+            aim(dir,-toRadians(f.build==null?14:f.build.v[7]));
+            double dist=span*3.54;
+            cx=(-r[2]-.116*r[1])*dist;cy=(-r[5]-.116*r[4])*dist;cz=(-r[8]-.116*r[7])*dist;
+            x=f.x-cx;y=f.y-cy;z=f.z-cz;
+        }
         void flight(Dynamics f){
             show=display=false;
-            x=f.x;y=f.y+.06;z=f.z;fov=f.hover?min(f.fov,88):f.fov;seconds=f.time;
+            x=f.x;y=f.y+.06;z=f.z;fov=f.hover&&f.build==null?min(f.fov,88):f.fov;seconds=f.time;
             if(f.hover)aim(f.heading,toRadians(f.camPitch));
             else{System.arraycopy(f.r,0,r,0,9);tilt(toRadians(f.camPitch));}
         }
@@ -243,7 +259,8 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     private void aircraft(){
         if(!cam.show)return;
         if(rocketBuffer==0){glGenBuffers(1,tmp,0);rocketBuffer=tmp[0];}
-        Rocket.build(rocketMesh,cam.phase,cam.paint);
+        if(cam.kind==3)Rocket.build(rocketMesh,cam.phase,cam.paint);
+        else Quad.build(rocketMesh,cam.kind,cam.paint,cam.phase,cam.span,cam.prop);
         int n=rocketMesh.count();rocketMesh.buf.flip();
         glBindBuffer(GL_ARRAY_BUFFER,rocketBuffer);
         glBufferData(GL_ARRAY_BUFFER,n*28,rocketMesh.buf,GL_STREAM_DRAW);

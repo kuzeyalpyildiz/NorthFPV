@@ -5,8 +5,8 @@ import static java.lang.Math.*;
 final class Rocket {
     static final int CARBON=0x172539, BLUE=0x176bba, ICE=0xe4eff7, LIME=0xccff33,
       DARK=0x080f19, METAL=0x6a8698, ORANGE=0xff511d;
-    static final int[] coats={BLUE,0xf45322,0x12c7a4,0x9655ff,0xe4eff7};
-    static final int[] trim={LIME,0xffc43b,0xeafffe,0xff66b6,0x31c6ff};
+    static final int[] coats={BLUE,0xf45322,0x12c7a4,0x9655ff,0xe4eff7,0xc5ff49};
+    static final int[] trim={LIME,0xffc43b,0xeafffe,0xff66b6,0x31c6ff,0x101722};
     static void body(Mesh m,int paint){
         int BLUE=coats[paint],LIME=trim[paint];
         double[] y={-.34,-.315,-.21,-.19,-.15,-.14,.08,.105,.18,.21,.258,.28,.305,.315};

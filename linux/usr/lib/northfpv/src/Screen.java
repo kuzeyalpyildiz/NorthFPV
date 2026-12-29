@@ -6,8 +6,29 @@ import java.util.ArrayList;
 import static org.lwjgl.opengl.GL33C.*;
 import static org.lwjgl.glfw.GLFW.*;
 
-final class Screen {
-    static final int LIME=0xffcaff43,WHITE=0xfff4f8fa,INK=0xff0c1824,CARD=0xf21c3041,DIM=0xffb4cad9;
+final class Screen implements Hangar.Draw {
+    final java.util.Map<String,BufferedImage> art=new java.util.HashMap<>();
+    Font regular;
+    public void box(int x,int y,int w,int h,int r,int c){
+        g.setColor(new Color(c,true));g.fillRoundRect(x,y,w,h,r*2,r*2);
+    }
+    public void line(int x,int y,int u,int v,int w,int c){
+        g.setColor(new Color(c,true));g.setStroke(new BasicStroke(w,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));g.drawLine(x,y,u,v);
+    }
+    public void text(String s,int x,int y,int size,int c,int style){
+        g.setFont((style==0?regular:bold).deriveFont((float)size));FontMetrics fm=g.getFontMetrics();
+        g.setColor(new Color(c,true));g.drawString(s,style==2?x-fm.stringWidth(s)/2:x,y+(fm.getAscent()-fm.getDescent())/2);
+    }
+    public void image(String name,int x,int y,int w,int h){
+        BufferedImage src=art.get(name);
+        if(src==null)try{
+            src=javax.imageio.ImageIO.read(new File("assets/studio/"+name+(name.startsWith("d")?".png":".jpg")));
+            art.put(name,src);
+        }catch(IOException e){throw new IllegalStateException(e);}
+        g.drawImage(src,x,y,w,h,null);
+    }
+
+    static final int LIME=0xffc5ff49,WHITE=0xfff4f8fa,INK=0xff0a0f16,CARD=0xf21b2734,DIM=0xffb4cad9;
     static final int W=1280,H=720;
     final BufferedImage img=new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
     final Graphics2D g=img.createGraphics();
@@ -19,7 +40,8 @@ final class Screen {
     int mx,my;
     boolean clicked;
     void init(long w)throws Exception{
-        win=w;
+        win=w;regular=Font.createFont(Font.TRUETYPE_FONT,new File("assets/Inter_400Regular.ttf"));
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         bold=Font.createFont(Font.TRUETYPE_FONT,new File("assets/Inter_700Bold.ttf"));
         title=Font.createFont(Font.TRUETYPE_FONT,new File("assets/BarlowCondensed_700Bold.ttf"));
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
