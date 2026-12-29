@@ -20,7 +20,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         final double[] r=new double[9];
         boolean show,display;
         final double[] aircraft=new double[9];
-        double phase,cx,cy,cz;
+        int paint;double phase,cx,cy,cz;
         void bank(double angle){
             for(int i=0;i<9;i+=3){
                 double a=r[i],b=r[i+1];
@@ -34,9 +34,9 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         void chase(Dynamics f,boolean external){
             seconds=f.time;fov=f.fov;show=external;display=false;
             model(f.heading,f.climb,-f.bank);
-            phase=f.time*31;
+            paint=f.build==null?0:f.build.v[10];phase=f.time*31;
             if(external){
-                fov=87;aim(f.heading+.31*exp(-f.speed/16),f.climb*.65-.16);
+                fov=87;aim(f.heading+.31*exp(-f.speed/16),f.climb*.65-(f.build==null?.16:toRadians(f.build.v[7])));
                 cx=-1.07*r[2]-.14*r[1];cy=-1.07*r[5]-.14*r[4];cz=-1.07*r[8]-.14*r[7];
                 x=f.x-cx;y=f.y-cy;z=f.z-cz;
             }else{
@@ -49,7 +49,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             cx=.36*r[0]-.87*r[2];cy=.36*r[3]-.87*r[5];cz=.36*r[6]-.87*r[8];
         }
         void copy(Lens from){
-            show=from.show;display=from.display;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
+            show=from.show;display=from.display;paint=from.paint;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
             if(show)System.arraycopy(from.aircraft,0,aircraft,0,9);
             x=from.x;y=from.y;z=from.z;seconds=from.seconds;id=from.id;quality=from.quality;fov=from.fov;
             System.arraycopy(from.r,0,r,0,9);
@@ -243,7 +243,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     private void aircraft(){
         if(!cam.show)return;
         if(rocketBuffer==0){glGenBuffers(1,tmp,0);rocketBuffer=tmp[0];}
-        Rocket.build(rocketMesh,cam.phase);
+        Rocket.build(rocketMesh,cam.phase,cam.paint);
         int n=rocketMesh.count();rocketMesh.buf.flip();
         glBindBuffer(GL_ARRAY_BUFFER,rocketBuffer);
         glBufferData(GL_ARRAY_BUFFER,n*28,rocketMesh.buf,GL_STREAM_DRAW);

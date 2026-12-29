@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NorthFPV
+Comment=Fly four drone profiles in a free flight simulator
+Exec=northfpv
+Icon=northfpv
+Terminal=false
+Categories=Game;Simulation;

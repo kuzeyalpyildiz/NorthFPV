@@ -2,6 +2,10 @@ PASS 14 assignments, reversed axes, digital detents, fast flicks, button repeat,
 PASS mixed BLE profile, binary SF, SD press, raw HID key, knobs, inversion, endpoints, sensitivity, legacy profiles
 PASS BLE preset, press-only SD and SA, SB/SC detents, digital knobs, conflicts and persistence
 PASS named controls, isolated states, BLE preview, saved preset, learned SE and SF
+Custom 10 km/h: 10.000, 2.50 m altitude
+Custom 140 km/h: 140.000, 2.50 m altitude
+Custom 500 km/h: 500.000, 2.50 m altitude
+PASS Custom flight and defaults
 0-300 3.975 s, 18s 349.995 km/h, altitude 2.50 m, distance 1538.3 m 
 Full bank 2s heading -46.5 degrees, speed 277.8 km/h
 PASS Rocket 350

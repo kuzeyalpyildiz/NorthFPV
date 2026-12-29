@@ -5,7 +5,10 @@ import static java.lang.Math.*;
 final class Rocket {
     static final int CARBON=0x172539, BLUE=0x176bba, ICE=0xe4eff7, LIME=0xccff33,
       DARK=0x080f19, METAL=0x6a8698, ORANGE=0xff511d;
-    static void body(Mesh m){
+    static final int[] coats={BLUE,0xf45322,0x12c7a4,0x9655ff,0xe4eff7};
+    static final int[] trim={LIME,0xffc43b,0xeafffe,0xff66b6,0x31c6ff};
+    static void body(Mesh m,int paint){
+        int BLUE=coats[paint],LIME=trim[paint];
         double[] y={-.34,-.315,-.21,-.19,-.15,-.14,.08,.105,.18,.21,.258,.28,.305,.315};
         double[] r={.024,.038,.059,.062,.067,.067,.067,.066,.057,.052,.049,.044,.034,.014};
         int[] col={DARK,METAL,CARBON,BLUE,LIME,CARBON,ICE,BLUE,LIME,CARBON,DARK,0x247996,0x80cfe0};
@@ -40,8 +43,8 @@ final class Rocket {
             m.buf.put(o+12,(byte)(a*x-b*z));m.buf.put(o+14,(byte)(a*z+b*x));
         }
     }
-    static void build(Mesh m,double phase){
-        m.clear();body(m);
+    static void build(Mesh m,double phase,int paint){
+        m.clear();body(m,paint);int LIME=trim[paint];
         for(int j=0;j<4;j++){
             int start=m.count();double a=PI/4+j*PI/2;
             for(int b=0;b<3;b++){

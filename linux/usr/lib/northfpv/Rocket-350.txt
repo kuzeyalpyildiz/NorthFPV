@@ -1,0 +1,31 @@
+NORTH FPV 1.4    /    ROCKET 350
+
+Select Rocket 350 on the main menu. For a speed run, choose Glass District,
+set wind to zero and line up with the center of the starting avenue.
+
+Start with low throttle. Arm with SD if assigned. The launch assist lifts
+you to about 2.5 m. Keep the right stick centered and raise throttle to full.
+Watch PEAK for your fastest horizontal speed. At 350 km/h you cover about
+97 meters every second. Reduce throttle well before a bend.
+
+Mode 2
+Left vertical     Speed demand. Lower to zero to brake and hold height.
+Left horizontal   Yaw to adjust your line.
+Right horizontal  Bank into a sweeping turn. Tight turns bleed speed.
+Right vertical    Push to dive, pull to climb. Center to hold altitude.
+Camera            Tap Chase or FPV, or press C on Linux.
+
+Choose another aircraft from the menu to leave Rocket mode. The Acro/Hover
+switch does not change aircraft in a high-speed run.
+
+The X-fin body and speed targets draw on Dutch Drone Gods' Red Bull Drone 1
+flight with Max Verstappen. This independent simulation uses an original
+mesh and assisted handling. It approximates bank, braking and altitude
+control without factory geometry or flight logs. It uses a separate flight
+model from the four-motor Acro and Hover simulation.
+
+In the zero-wind simulation test, full throttle from rest reached 300 km/h
+in 3.975 seconds and 349.995 km/h after 18 seconds.
+
+https://www.dutchdronegods.com/projects/rbd1-vs-max-verstappen
+https://www.youtube.com/watch?v=9pEqyr_uT-k

@@ -1,0 +1,31 @@
+NORTH FPV 1.5   /   CUSTOM DRONE
+
+Choose Custom in Free Flight. Adjust a setting with minus or plus. Tap Paint
+to cycle Azure, Ember, Mint, Violet and Frost. Changes save locally. Use Done
+on Android or Back on Windows, then Start flight. Select Custom again to edit.
+Defaults restores only the custom aircraft. Each platform stores one build.
+
+Custom shares Rocket's X-fin airframe and assisted flight controls. Arm at
+low throttle. The aircraft lifts to about 2.5 m. Raise throttle to request
+forward speed. Lower it to brake. Bank with roll, steer with yaw, pull back
+to climb and push forward to dive. Center pitch to hold the new altitude.
+Use the menu to change aircraft. The Acro/Hover switch stays disabled here.
+
+Speed limit     10 to 500 km/h in steps of 10. Both the speed and peak
+                readouts use horizontal ground speed in Custom mode.
+Acceleration    2 to 50 m/s² of commanded forward acceleration.
+Braking         2 to 50 m/s² of commanded braking. Leave room to stop.
+Max bank        15 to 80 degrees of roll at full input.
+Climb rate      2 to 50 m/s of vertical target speed at full pitch input.
+FPV tilt        -75 to +60 degrees relative to flight direction.
+FPV view        70 to 135 degrees horizontal field of view.
+Chase angle     0 to 50 degrees downward from the chase camera.
+Yaw gain        25 to 200 percent steering response.
+Start view      FPV or Chase. Tap the camera button or press C to switch.
+
+Radio camera or zoom assignments can override FPV settings. Wind, steering
+and drag affect actual speed. The horizontal limit applies during powered
+flight. Simulation only. High speed settings are experimental.
+
+Try a filming setup with 50 km/h, 25 degrees max bank and -15 degrees tilt.
+For fast passes try 250 km/h, 30 m/s² braking and 120 degrees FPV view.

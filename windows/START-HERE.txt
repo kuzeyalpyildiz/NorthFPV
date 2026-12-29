@@ -1,10 +1,12 @@
-NORTH FPV 1.4    /    WINDOWS 10 & 11 x64
+NORTH FPV 1.5    /    WINDOWS 10 & 11 x64
 
 1   Extract the whole ZIP into a normal folder.
 2   Open NorthFPV.exe in that folder. The included Windows runtime stays
     beside the launcher. There is no installer or network requirement.
 3   Click Controls for TX12 calibration or use the keyboard. See TX12.txt.
-4   Select FPV Acro, Rocket 350 or Hover, pick one of the four landscapes and start.
+4   Select FPV Acro, Rocket 350, Custom or Hover, pick one of the four landscapes and start.
+
+For Custom, see Custom.txt. Select Back after editing, then Start flight.
 
 Requires a Windows x64 PC with an OpenGL 3.3 graphics driver.
 The new launcher is unsigned. This package includes the desktop source code.
@@ -17,7 +19,7 @@ Keyboard
  A / D        Yaw
  Arrow keys   Pitch and roll. In Hover these command horizontal movement.
  B            Toggle arm with throttle low in Acro or centered in Hover
- C            Rocket 350 camera. See Rocket-350.txt for the flight guide.
+ C            Rocket 350 or Custom camera. See Rocket-350.txt for the flight guide.
  M            Switch mode. Match throttle before changing modes.
  Page up/down Tilt camera
  H            Toggle flight instruments
@@ -32,13 +34,13 @@ bindings are saved locally for a device GUID. Windows and Android keep their
 own settings. A controller disconnect returns an active radio flight to menu.
 
 The desktop build shares the Android flight physics and landscape generation.
-It includes Acro, Rocket 350, stabilized Hover, wind and tuning, motor sound and the four
+It includes Acro, Rocket 350, Custom, stabilized Hover, wind and tuning, motor sound and the four
 procedural maps. There is no timed demo or fixed flight boundary. The physics
 are approximate and have not been validated against a particular quad's logs.
 
 Verification
 The same desktop Java classes were run with Linux LWJGL natives in a virtual
-display, including all three aircraft and all four maps. The Windows executable was
+display, including all four aircraft and all four maps. The Windows executable was
 cross-compiled and inspected. Windows execution and physical TX12 input have
 not been tested.
 

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+base=$(dirname "$(readlink -f "$0")")/../lib/northfpv
+cd "$base"
+j=java
+if [ -x ./runtime/bin/java ]; then j=./runtime/bin/java; fi
+if ! command -v "$j" >/dev/null; then echo "NorthFPV needs Java 17 or newer." >&2;exit 1;fi
+if [ "${1:-}" = --version ];then echo 'NorthFPV 1.5 Linux x86_64';exec "$j" -version;fi
+if [ -z "${DISPLAY:-}" ];then echo "Start NorthFPV from an X11 or XWayland desktop." >&2;exit 1;fi
+if [ "${1:-}" = --test ];then
+ d=$(mktemp -d)
+ echo "Test images and preferences in $d"
+ set -- "-Djava.io.tmpdir=$d" "-Djava.util.prefs.userRoot=$d" -cp 'classes:lib/*' studio.north.fpv.Desktop --test
+else
+ set -- -cp 'classes:lib/*' studio.north.fpv.Desktop
+fi
+exec "$j" -Djava.awt.headless=true "$@"

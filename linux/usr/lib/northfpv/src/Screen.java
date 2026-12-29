@@ -1,0 +1,64 @@
+package studio.north.fpv;
+import java.awt.*;
+import java.awt.image.*;
+import java.io.*;
+import java.util.ArrayList;
+import static org.lwjgl.opengl.GL33C.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+final class Screen {
+    static final int LIME=0xffcaff43,WHITE=0xfff4f8fa,INK=0xff0c1824,CARD=0xf21c3041,DIM=0xffb4cad9;
+    static final int W=1280,H=720;
+    final BufferedImage img=new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
+    final Graphics2D g=img.createGraphics();
+    final ArrayList<Hit> hit=new ArrayList<>();
+    record Hit(Rectangle r,Runnable fn){}
+    Font bold,title;
+    int texture,program;
+    long win;
+    int mx,my;
+    boolean clicked;
+    void init(long w)throws Exception{
+        win=w;
+        bold=Font.createFont(Font.TRUETYPE_FONT,new File("assets/Inter_700Bold.ttf"));
+        title=Font.createFont(Font.TRUETYPE_FONT,new File("assets/BarlowCondensed_700Bold.ttf"));
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        program=glCreateProgram();
+        attach(GL_VERTEX_SHADER,"out vec2 uv;void main(){vec2 p=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);uv=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}");
+        attach(GL_FRAGMENT_SHADER,"in vec2 uv;out vec4 frag;uniform sampler2D panel;void main(){frag=texture(panel,uv);}");
+        glLinkProgram(program);if(glGetProgrami(program,GL_LINK_STATUS)==0)throw new Exception(glGetProgramInfoLog(program));
+        texture=glGenTextures();glBindTexture(GL_TEXTURE_2D,texture);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,W,H,0,GL_BGRA,GL_UNSIGNED_BYTE,0L);
+        glfwSetMouseButtonCallback(win,(a,b,c,d)->{if(b==0&&c==GLFW_PRESS)clicked=true;});
+    }
+    void attach(int t,String s){
+        int sh=glCreateShader(t);glShaderSource(sh,"#version 330 core\n"+s);glCompileShader(sh);
+        if(glGetShaderi(sh,GL_COMPILE_STATUS)==0)throw new RuntimeException(glGetShaderInfoLog(sh));
+        glAttachShader(program,sh);glDeleteShader(sh);
+    }
+    void begin(int w,int h){
+        hit.clear();double[] x={0},y={0};glfwGetCursorPos(win,x,y);
+        mx=(int)(x[0]*W/w);my=(int)(y[0]*H/h);
+        g.setComposite(AlphaComposite.Clear);g.fillRect(0,0,W,H);g.setComposite(AlphaComposite.SrcOver);
+    }
+    void end(){
+        glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glUseProgram(program);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture);
+        glTexSubImage2D(GL_TEXTURE_2D,0,0,0,W,H,GL_BGRA,GL_UNSIGNED_BYTE,((DataBufferInt)img.getRaster().getDataBuffer()).getData());
+        glDrawArrays(GL_TRIANGLES,0,3);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);
+        if(clicked){clicked=false;for(Hit h:hit)if(h.r.contains(mx,my)){h.fn.run();break;}}
+    }
+    void rect(int x,int y,int w,int h,int color){g.setColor(new Color(color,true));g.fillRoundRect(x,y,w,h,20,20);}
+    void text(String s,int x,int y,int size,int color){
+        g.setColor(new Color(color,true));g.setFont((size>29?title:bold).deriveFont((float)size));g.drawString(s,x,y);
+    }
+    void btn(String s,int x,int y,int w,int h,boolean selected,Runnable fn){
+        Rectangle r=new Rectangle(x,y,w,h);
+        rect(x,y,w,h,selected?LIME:r.contains(mx,my)?0xff3a5262:CARD);
+        Font font=bold.deriveFont(17f);int size=Math.min(19,Math.max(11,(w-16)*17/Math.max(1,g.getFontMetrics(font).stringWidth(s))));
+        int len=g.getFontMetrics(bold.deriveFont((float)size)).stringWidth(s);
+        text(s,x+(w-len)/2,y+h/2+size/3,size,selected?INK:WHITE);
+        hit.add(new Hit(r,fn));
+    }
+}

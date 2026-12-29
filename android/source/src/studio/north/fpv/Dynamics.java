@@ -40,7 +40,7 @@ final class Dynamics {
         hover=camera;cut=manual;wait=inhibit;airborne=false;impact="";
         Arrays.fill(rpm,0);Arrays.fill(motors,0);
         biasX=biasZ=lockX=lockZ=brakeTime=0;lockY=y+2.5;braking=false;
-        rateScale=1;tiltOffset=0;camPitch=race?0:hover?gimbal:tilt;
+        rateScale=1;tiltOffset=0;camPitch=race?baseTilt():hover?gimbal:tilt;
     }
     void setMode(boolean camera){
         if(hover==camera)return;
@@ -205,6 +205,21 @@ final class Dynamics {
     }
     // Assisted chase mode. Public timing targets define the longitudinal curve.
     // Bank, sideslip and lift response are simulator estimates.
+    static final class Build {
+        static final String[] labels={"Speed limit","Acceleration","Braking","Max bank","Climb rate","FPV tilt","FPV view","Chase angle","Yaw gain","Start view"};
+        static final String[] units={" km/h"," m/s²"," m/s²","°"," m/s","°","°","°","%",""};
+        static final int[] defaults={140,18,16,55,12,0,110,10,100,0,1};
+        static final String[] paints={"Azure","Ember","Mint","Violet","Frost"};
+        static final int[] lo={10,2,2,15,2,-75,70,0,25,0,0},hi={500,50,50,80,50,60,135,50,200,1,4};
+        static final int[] step={10,2,2,5,2,5,5,5,5,1,1};
+        final int[] v=defaults.clone();
+        void set(int i,int value){v[i]=max(lo[i],min(hi[i],value));}
+        void change(int i,int d){set(i,v[i]+step[i]*d);}
+        void reset(){System.arraycopy(defaults,0,v,0,v.length);}
+        String value(int i){return i==10?paints[v[10]]:i==9?(v[i]==0?"FPV":"Chase"):v[i]+units[i];}
+    }
+    Build build;
+    double baseTilt(){return build==null?0:build.v[5];}
     boolean race;
     double bank,climb,drive,peak,lateral;
     static final double VMAX=350/3.6;
@@ -219,25 +234,37 @@ final class Dynamics {
         double cross=side-c*windX+s*windZ;
         airSpeed=hypot(hypot(along,cross),vy);
         drive+=((cut?0:throttle)-drive)*(1-exp(-dt/.075));
-        bank+=((cut?0:toRadians(76)*cap(roll*rateScale,1))-bank)*(1-exp(-dt/.135));
+        int[] spec=build==null?null:build.v;
+        if(spec!=null)yaw*=spec[8]*.01;
+        bank+=((cut?0:toRadians(spec==null?76:spec[3])*cap(roll*rateScale,1))-bank)*(1-exp(-dt/.135));
         double turn=G*tan(bank)+yaw*14*rateScale;
         lateral=cut?0:cap(turn,43);
         double yawRate=cut?0:cap(lateral/max(12,abs(forward))+yaw*.85*exp(-abs(forward)/18),2.3);
         double a=31.95*(drive-along*abs(along)/(VMAX*VMAX));
         a-=abs(forward)*(.23*square(sin(bank))+.09*abs(yaw));
         if(!cut)a-=min(18,max(0,forward)*.9)*max(0,1-4*drive);
+        if(spec!=null&&!cut){
+            // Horizontal speed controller with separate acceleration and braking limits.
+            double target=drive*spec[0]/3.6;
+            a=limit((target-forward)*3,-spec[2],spec[1])-.012*(along-forward)*abs(along);
+            a-=abs(forward)*(.15*square(sin(bank))+.05*abs(yaw));
+        }
         double sideAccel=lateral-3.6*side-.25*cross;
         double vertical=-G;
         if(!cut){
-            if(abs(pitch)>.035)lockY-=pitch*(8+.43*abs(forward))*dt;
+            if(abs(pitch)>.035)lockY-=pitch*(spec==null?8+.43*abs(forward):spec[4])*dt;
             lockY=limit(lockY,y-16,y+16);
             vertical=cap((cap(3*(lockY-y),52)-vy)*4,31);
             if(!airborne&&time<1.5)vertical=max(vertical,9);
         }else{sideAccel=-.25*cross;vertical-=.012*vy*abs(vy);}
         vx+=(-s*a+c*sideAccel)*dt;vz+=(-c*a-s*sideAccel)*dt;
+        if(spec!=null&&!cut){
+            double horizontal=hypot(vx,vz),ceiling=spec[0]/3.6;
+            if(horizontal>ceiling){vx*=ceiling/horizontal;vz*=ceiling/horizontal;}
+        }
         vy+=vertical*dt;heading-=yawRate*dt;
         climb+=(atan2(vy,max(13,abs(forward)))-climb)*(1-exp(-dt/.115));
-        camPitch+=(tiltOffset-camPitch)*(1-exp(-dt/.12));
+        camPitch+=(baseTilt()+tiltOffset-camPitch)*(1-exp(-dt/.12));
         for(int k=0;k<4;k++)rpm[k]+=((cut?0:.32+.68*sqrt(drive))-rpm[k])*.12;
         speed=hypot(hypot(vx,vz),vy);peak=max(peak,hypot(vx,vz));
         // Sample the path inside each physics tick so a thin pole cannot be skipped at speed.

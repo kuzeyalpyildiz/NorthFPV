@@ -1,10 +1,10 @@
-# North FPV 1.4.2
+# North FPV 1.5
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.2.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.4. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.5.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.4. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 
-Use the arrows in the lower right to switch environments. Pick **FPV Acro**, **Rocket 350** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
+Use the arrows in the lower right to switch environments. Pick **FPV Acro**, **Rocket 350**, **Custom** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
 
 | Environment | Suggested line |
 | --- | --- |
@@ -18,6 +18,7 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 ## Flight controls
 
 - **Mode 2 touch controls** use left vertical for throttle or climb, left horizontal for yaw, right vertical for pitch or forward motion and right horizontal for roll or sideways motion. Both sticks work together.
+- **Custom** opens the aircraft editor. See Custom.txt for speed, handling, paint and camera settings.
 - **Rocket 350** uses assisted speed and altitude control. See Rocket-350.txt for the controls and speed test.
 - **FPV Acro** starts on the ground. Throttle controls motor power and holds the last vertical touch position after release. Start near 35% and adjust carefully to lift off. Pitch and roll command rotation rates. Counter-steer to level the aircraft. The camera tilts with the airframe.
 - **Hover** lifts to about 2.5 m over the pad. The left stick commands climb or descent. Center it for altitude hold. Release the right stick to brake and hold position. A physical non-spring throttle must be returned to halfway by hand. The neutral zone is approximately 45–55%. The gimbal keeps the horizon level in roll. Watch for ground rising in front of you.

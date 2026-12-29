@@ -11,7 +11,7 @@ import static java.lang.Math.*;
 /** Native flight deck and touch / radio control. All simulation and input live on the UI thread. */
 final class Field extends View {
     static final int LIME=0xffceff4a,INK=0xff0c1721,WHITE=0xfff5f9fc,MUTED=0xffb7c9d7,GLASS=0xdd10202d;
-    static final int MENU=0,FLY=1,RADIO=2,TUNE=3,CAL=4;
+    static final int MENU=0,FLY=1,RADIO=2,TUNE=3,CAL=4,BUILD=5;
     final MainActivity host;final Landscape world;final Landscape.Lens camera=new Landscape.Lens();
     final SharedPreferences prefs;
     final Rotors sound=new Rotors();
@@ -27,7 +27,7 @@ final class Field extends View {
     final int[] minVal={0,0,0,75,0,-90,180,0,300,180},maxVal={110,2,100,135,60,35,1120,88,1200,660};
     final int[] steps={5,1,5,3,3,3,20,3,20,12};
     final int[] cfg=defaults.clone();
-    Dynamics f;int id,page,step;boolean race,external=true,hover,radio,available,calibrated,freeze,hud=true;
+    Dynamics f;int id,page,step;final Dynamics.Build build=new Dynamics.Build();boolean custom;boolean race,external=true,hover,radio,available,calibrated,freeze,hud=true;
     long last,until;
     float w,h,s,top;
     String msg="";
@@ -38,7 +38,8 @@ final class Field extends View {
         display=Typeface.createFromAsset(a.getAssets(),"BarlowCondensed_700Bold.ttf");
         regular=Typeface.createFromAsset(a.getAssets(),"Inter_400Regular.ttf");
         for(int i=0;i<cfg.length;i++)cfg[i]=prefs.getInt("profile12-"+i,defaults[i]);
-        race=prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover12",false);select(prefs.getInt("scene12",0));
+        for(int i=0;i<build.v.length;i++)build.set(i,prefs.getInt("build15-"+i,build.v[i]));
+        custom=prefs.getBoolean("custom15",false);race=custom||prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover12",false);select(prefs.getInt("scene12",0));
     }
     void select(int region){
         id=(region+4)%4;f=new Dynamics(new Atlas(id));apply();
@@ -51,14 +52,17 @@ final class Field extends View {
     void info(String text){msg=text;until=System.nanoTime()+2400000000L;postInvalidateDelayed(2450);invalidate();}
     void menu(){
         freeze=false;page=MENU;pointer[0]=pointer[1]=-1;sound.mute();msg="";
-        if(race)camera.exhibit(id);else camera.preview(id);world.submit(camera);invalidate();
+        if(race){camera.exhibit(id);camera.paint=custom?build.v[10]:0;}else camera.preview(id);world.submit(camera);invalidate();
     }
     void close(){sound.close();}
     void choose(int mode){
-        race=mode==2;hover=mode==1;menu();
+        custom=mode==3;race=mode>=2;hover=mode==1;external=!custom||build.v[9]==1;menu();
     }
     void start(){
-        f.race=race;prefs.edit().putBoolean("rocket",race).apply();
+        if(page!=1&&race)external=!custom||build.v[9]==1;
+        f.build=custom?build:null;
+        f.fov=custom?build.v[6]:cfg[3];
+        f.race=race;prefs.edit().putBoolean("custom15",custom).putBoolean("rocket",race).apply();
         page=FLY;freeze=false;msg="";last=System.nanoTime();pointer[0]=pointer[1]=-1;
         if(!radio){Arrays.fill(axes,0);axes[0]=hover?.5f:0;}else packet();
         f.reset(hover,radio&&host.bank.manualArm(),radio);
@@ -105,7 +109,7 @@ final class Field extends View {
             hover=a==5;f.setMode(hover);f.wait=!f.airborne;
         }else if(a>=10&&a<=12)f.rateScale=a==10?.58:a==11?1:1.28;
         else if(a>=13&&a<=15){
-            double base=race?0:hover?f.gimbal:f.tilt;
+            double base=race?f.baseTilt():hover?f.gimbal:f.tilt;
             f.tiltOffset=a==15?0:Dynamics.limit(base+f.tiltOffset+(a==13?5:-5),-90,60)-base;
             name="Camera  "+round(base+f.tiltOffset)+"°";
         }else if(a==16)hud=!hud;
@@ -203,11 +207,14 @@ final class Field extends View {
         line(x-3*sign,y-7,x+4*sign,y,col,2.7f);line(x+4*sign,y,x-3*sign,y+7,col,2.7f);
     }
     void mode(float y,int idx){
-        boolean hold=idx==1,chosen=race?idx==2:idx<2&&hold==hover;
-        rect(36,y,314,68,13,chosen?LIME:0x667c96a8);
-        rect(37.5f,y+1.5f,311,65,11,chosen?0xff203633:0xfb162433);
+        boolean hold=idx==1,chosen=custom?idx==3:race?idx==2:idx<2&&hold==hover;
+        rect(36,y,314,56,13,chosen?LIME:0x667c96a8);
+        rect(37.5f,y+1.5f,311,53,11,chosen?0xff203633:0xfb162433);
         int c=chosen?LIME:MUTED;
-        if(idx==2){
+        y-=6;
+        if(idx==3){
+            for(int j=0;j<3;j++){float yy=y+24+j*10;line(58,yy,85,yy,c,2);dot(j==1?78:66,yy,3.6f,c);}
+        }else if(idx==2){
             line(61,y+46,83,y+22,c,5);line(60,y+32,74,y+45,c,3);
             line(67,y+25,81,y+38,c,3);
         }else if(hold){
@@ -217,8 +224,8 @@ final class Field extends View {
             line(60,y+28,82,y+40,c,2);line(60,y+40,82,y+28,c,2);
             for(int k=-1;k<=1;k+=2)for(int j=-1;j<=1;j+=2)ring(71+k*12,y+34+7*j,6.3f,c,2.2f);
         }
-        label(idx==2?"Rocket 350":hold?"Hover":"FPV Acro",106,y+23,19,WHITE);
-        note(idx==2?"F1 chase   /   350 km/h":hold?"Brake and hold position":"Manual throttle and rates",106,y+46,13);
+        label(idx==3?"Custom":idx==2?"Rocket 350":hold?"Hover":"FPV Acro",106,y+23,19,WHITE);
+        note(idx==3?build.value(0)+"   /   Edit settings":idx==2?"F1 chase   /   350 km/h":hold?"Brake and hold position":"Manual throttle and rates",106,y+46,13);
         ring(322,y+34,8,c,1.6f);if(chosen)dot(322,y+34,4,LIME);
     }
     void deck(){
@@ -232,8 +239,8 @@ final class Field extends View {
         button(w-256,20,112,42,"Switches",false);button(w-135,20,99,42,"Tuning",false);
         label(radio?"BLE / USB    /    MODE 2":"TOUCH    /    MODE 2",38,78,11,LIME);
         big("FREE FLIGHT",35,111,45);
-        mode(146,0);mode(220,1);mode(294,2);
-        rect(36,376,314,58,13,LIME);label("Start flight",61,402,21,INK);arrow(316,402,1,INK);
+        mode(139,0);mode(200,1);mode(261,2);mode(322,3);
+        rect(36,387,314,54,13,LIME);label("Start flight",61,414,21,INK);arrow(316,414,1,INK);
         float right=w-36,midpoint=right-174;
         rect(right-348,352,348,81,14,0xdd0b1723);
         arrow(right-320,392,-1,WHITE);arrow(right-28,392,1,WHITE);
@@ -246,13 +253,14 @@ final class Field extends View {
     }
     void tuning(){
         cv.drawColor(0xf30c1723);
-        big("FLIGHT TUNING",36,49,37);
+        big(page==BUILD?"CUSTOM DRONE":"FLIGHT TUNING",36,49,37);
         button(w-273,25,122,45,"Defaults",false);button(w-138,25,102,45,"Done",true);
+        if(page==BUILD)button(w-433,25,148,45,"Paint  /  "+build.value(10),false);
         float stepX=(w-52)/2;
         for(int i=0;i<10;i++){
             float x=36+stepX*(i/5),y=95+65*(i%5),box=stepX-20;
             rect(x,y,box,55,9,0xff1e3041);
-            label(settings[i],x+17,y+27,15,WHITE);
+            label(page==BUILD?Dynamics.Build.labels[i]:settings[i],x+17,y+27,15,WHITE);
             float right=x+box;
             rect(right-201,y+5,44,45,8,INK);rect(right-49,y+5,44,45,8,INK);
             center("−",right-179,y+27,21,WHITE);center("+",right-27,y+27,21,WHITE);
@@ -266,8 +274,9 @@ final class Field extends View {
                 case 8:val=n+" g";break;
                 case 9:val=(n/10f)+" N";break;
             }
-            center(val,right-103,y+27,15,LIME);
+            center(page==BUILD?build.value(i):val,right-103,y+27,15,LIME);
         }
+        if(page==BUILD){note("Auto-saved   /   Assisted flight   •   Speed limit applies horizontally   •   FPV view is horizontal FOV",36,448,14);return;}
         note("Acro hover estimate in calm air    "+round(f.hoverStick()*100)+"% throttle",36,448,14);
         txt("Eco reduces draw distance and turns off shadows",w-36,448,13,MUTED,regular,Paint.Align.RIGHT);
     }
@@ -330,7 +339,7 @@ final class Field extends View {
         if(!ready&&!crash){cv.drawColor(0xe80b1723);center("Loading  "+Atlas.NAMES[id],x,240,21,LIME);return;}
         if(freeze||crash){
             cv.drawColor(0x99101c26);rect(x-217,112,434,248,19,0xf80e1b26);
-            center(Atlas.NAMES[id].toUpperCase(Locale.ROOT)+"    /    "+(race?"ROCKET":hover?"HOVER":"FPV ACRO"),x,151,13,LIME);
+            center(Atlas.NAMES[id].toUpperCase(Locale.ROOT)+"    /    "+(custom?"CUSTOM":race?"ROCKET":hover?"HOVER":"FPV ACRO"),x,151,13,LIME);
             txt(crash?f.impact:"Paused",x,203,44,WHITE,display,Paint.Align.CENTER);
             center("Home  "+distance(hypot(f.x,f.z))+"      •      Flight  "+(int)f.time+" s",x,244,15,MUTED);
             button(x-185,278,113,54,"Menu",false);
@@ -346,7 +355,7 @@ final class Field extends View {
         }
         if(!hud&&!f.wait&&!f.cut&&System.nanoTime()>=until)return;
         rect(34,17,213,41,10,0xcc0e1c26);dot(51,37,4,LIME);
-        label(race?"ROCKET":hover?"HOVER":"FPV ACRO",66,37,14,WHITE);label(radio?"TX12":"TOUCH",175,37,13,LIME);
+        label(custom?"CUSTOM":race?"ROCKET":hover?"HOVER":"FPV ACRO",66,37,14,WHITE);label(radio?"TX12":"TOUCH",175,37,13,LIME);
         rect(x-100,17,200,38,9,0xbb0d1d29);
         double bearing=atan2(-f.x,f.z)+f.heading();
         if(hypot(f.x,f.z)<2){ring(x-80,36,7,LIME,2);dot(x-80,36,2,LIME);}else{cv.save();cv.translate(x-80,36);cv.rotate((float)toDegrees(bearing));path.reset();
@@ -358,7 +367,7 @@ final class Field extends View {
         for(int i=0;i<3;i++){
             float a=x+(i-1)*103;
             center(i==0?"AGL":i==1?"SPEED":"THROTTLE",a,418,10,LIME);
-            center(i==0?(f.alt<10?(round(f.alt*10)/10f)+" m":distance(f.alt)):i==1?round(f.speed*3.6)+" km/h":round(axes[0]*100)+"%",a,440,17,WHITE);
+            center(i==0?(f.alt<10?(round(f.alt*10)/10f)+" m":distance(f.alt)):i==1?round((custom?hypot(f.vx,f.vz):f.speed)*3.6)+" km/h":round(axes[0]*100)+"%",a,440,17,WHITE);
         }
         dot(x,240,3.4f,0x88000000);dot(x,240,2,WHITE);
         if(f.wait||f.cut){
@@ -370,7 +379,7 @@ final class Field extends View {
         super.onDraw(c);cv=c;s=min(getHeight()/480f,getWidth()/870f);if(s<=0)return;
         w=getWidth()/s;h=480;top=(getHeight()/s-h)*.5f;
         c.save();c.scale(s,s);c.translate(0,top);
-        if(page==MENU)deck();else if(page==FLY)flight();else if(page==TUNE)tuning();else radioPanel();
+        if(page==MENU)deck();else if(page==FLY)flight();else if(page==TUNE||page==BUILD)tuning();else radioPanel();
         if(!world.error.isEmpty()){rect(0,211,w,58,0,INK);center(world.error,w/2,240,17,WHITE);}
         else if(!msg.isEmpty()&&System.nanoTime()<until){
             float y=page==FLY?138:page==MENU?463:443;
@@ -385,10 +394,11 @@ final class Field extends View {
             if(inside(x,y,w-399,13,134,57)){page=RADIO;if(available)packet();}
             else if(inside(x,y,w-256,13,112,57))host.openBindings();
             else if(inside(x,y,w-135,13,111,57))page=TUNE;
-            else if(inside(x,y,36,146,314,68))choose(0);
-            else if(inside(x,y,36,220,314,68))choose(1);
-            else if(inside(x,y,36,294,314,68))choose(2);
-            else if(inside(x,y,36,365,314,76))start();
+            else if(inside(x,y,36,139,314,58))choose(0);
+            else if(inside(x,y,36,200,314,58))choose(1);
+            else if(inside(x,y,36,261,314,58))choose(2);
+            else if(inside(x,y,36,322,314,58)){choose(3);page=BUILD;}
+            else if(inside(x,y,36,384,314,61))start();
             else if(inside(x,y,w-389,342,362,107))select(id+(x<w-318?-1:1));
         }else if(page==RADIO||page==CAL){
             if(inside(x,y,w-151,15,125,66)){back();return;}
@@ -400,15 +410,18 @@ final class Field extends View {
             }else if(inside(x,y,cx+120,350,190,68)){
                 if(calibrated)chooseRadio(true);else info("Calibrate the radio first");
             }
-        }else if(page==TUNE){
+        }else if(page==TUNE||page==BUILD){
             if(inside(x,y,w-145,15,120,64)){menu();return;}
-            if(inside(x,y,w-280,15,130,64))System.arraycopy(defaults,0,cfg,0,cfg.length);
+            if(inside(x,y,w-280,15,130,64)){if(page==BUILD)build.reset();else System.arraycopy(defaults,0,cfg,0,cfg.length);}
+            if(page==BUILD&&inside(x,y,w-433,18,148,60))build.v[10]=(build.v[10]+1)%5;
             float dx=(w-52)/2;
             for(int i=0;i<10;i++){
                 float right=16+dx*(1+i/5),a=95+i%5*65;
                 int dir=inside(x,y,right-207,a,57,55)?-1:inside(x,y,right-55,a,56,55)?1:0;
+                if(page==BUILD){build.change(i,dir);continue;}
                 cfg[i]=max(minVal[i],min(maxVal[i],cfg[i]+dir*steps[i]));
             }
+            if(page==BUILD){SharedPreferences.Editor edit=prefs.edit();for(int j=0;j<build.v.length;j++)edit.putInt("build15-"+j,build.v[j]);edit.apply();return;}
             apply();SharedPreferences.Editor e=prefs.edit();
             for(int i=0;i<10;i++)e.putInt("profile12-"+i,cfg[i]);e.apply();world.submit(camera);
         }else if(page==FLY){
