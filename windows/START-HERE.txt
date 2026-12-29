@@ -1,0 +1,55 @@
+NORTH FPV 1.3    /    WINDOWS 10 & 11 x64
+
+1   Extract the whole ZIP into a normal folder.
+2   Open NorthFPV.exe in that folder. The included Windows runtime stays
+    beside the launcher. There is no installer or network requirement.
+3   Click Controls for TX12 calibration or use the keyboard. See TX12.txt.
+4   Select FPV Acro or Hover, pick one of the four landscapes and start.
+
+Requires a Windows x64 PC with an OpenGL 3.3 graphics driver.
+The new launcher is unsigned. This package includes the desktop source code.
+If the launcher reports an error, inspect the log path it displays.
+The console alternative is Start-console.cmd in the same folder.
+
+Keyboard
+ W / S        Raise / lower throttle. Hold left Shift for fine adjustments.
+              In Hover, release both to hold altitude.
+ A / D        Yaw
+ Arrow keys   Pitch and roll. In Hover these command horizontal movement.
+ B            Toggle arm with throttle low in Acro or centered in Hover
+ M            Switch mode. Match throttle before changing modes.
+ Page up/down Tilt camera
+ H            Toggle flight instruments
+ Space        Pause / resume
+ R            Reset flight
+ F11          Full screen / window
+ Esc          Pause, back or exit from menu
+ Enter        Start from menu or capture during setup
+
+Use Controls > Next device to cycle connected joysticks. Calibration and
+bindings are saved locally for a device GUID. Windows and Android keep their
+own settings. A controller disconnect returns an active radio flight to menu.
+
+The desktop build shares the Android flight physics and landscape generation.
+It includes Acro, stabilized Hover, wind and tuning, motor sound and the four
+procedural maps. There is no timed demo or fixed flight boundary. The physics
+are approximate and have not been validated against a particular quad's logs.
+
+Verification
+The same desktop Java classes were run with Linux LWJGL natives in a virtual
+display, including both modes and all four maps. The Windows executable was
+cross-compiled and inspected. Windows execution and physical TX12 input have
+not been tested.
+
+Source and runtime
+The classes use LWJGL 3.3.3 and JOML 1.10.5. To rebuild with a JDK 21,
+run javac --release 17 -encoding UTF-8 -cp "lib/*" -d classes src/*.java
+in a shell that expands the Java source filenames. A Bash build script is
+provided. The launcher source builds with Go for windows/amd64 using
+go build -ldflags="-H windowsgui" -o NorthFPV.exe launcher.go
+
+Original code is MIT licensed. See LICENSE, bundled third-party notices and
+assets/CREDITS.txt. Eclipse Temurin JRE 21.0.13.1+2 is included unmodified.
+Its licenses are in runtime/legal. Source for the runtime release
+https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2
+https://github.com/adoptium/jdk21u

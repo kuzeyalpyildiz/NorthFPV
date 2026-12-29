@@ -115,12 +115,35 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         useProfile("tx12-"+label);
         return true;
     }
+    String lastButton="";
+    private int companion=-1;
+    String radioName(){
+        InputDevice device=InputDevice.getDevice(deviceId);
+        return device==null?"Move your radio sticks to connect":device.getName();
+    }
+    // Some Bluetooth HID devices publish keys and axes as separate logical devices.
+    private boolean buttonSource(InputDevice d){
+        if(d==null)return false;
+        if(deviceId<0)return select(d);
+        if(d.getId()==deviceId||d.getId()==companion)return true;
+        InputDevice main=InputDevice.getDevice(deviceId);
+        if(main==null||companion!=-1||d.isVirtual())return false;
+        if(!main.getDescriptor().equals(d.getDescriptor())&&
+           !(main.getName().equalsIgnoreCase(d.getName())&&main.getVendorId()==d.getVendorId()&&main.getProductId()==d.getProductId()))return false;
+        companion=d.getId();return true;
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         int code=event.getKeyCode();
         boolean game=KeyEvent.isGamepadButton(code)||code>=KeyEvent.KEYCODE_DPAD_UP&&code<=KeyEvent.KEYCODE_DPAD_CENTER;
-        if(game&&event.getDeviceId()>=0&&select(event.getDevice())&&(event.getAction()==KeyEvent.ACTION_DOWN||event.getAction()==KeyEvent.ACTION_UP)){
+        int scan=event.getScanCode();
+        if(!game&&((scan>=256&&scan<=318)||(scan>=704&&scan<744))){
+            code=scan>=704?390+scan-704:320+scan-256;game=true;
+        }
+        if(game&&event.getDeviceId()>=0&&buttonSource(event.getDevice())&&(event.getAction()==KeyEvent.ACTION_DOWN||event.getAction()==KeyEvent.ACTION_UP)){
             if(event.getRepeatCount()==0){
-                bank.key(code,event.getAction()==KeyEvent.ACTION_DOWN);
+                boolean down=event.getAction()==KeyEvent.ACTION_DOWN;
+                bank.key(code,down);
+                lastButton=BindingsView.keyName(code)+(down?" pressed":" released");
                 evaluate();
             }
             return true;
@@ -151,7 +174,8 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     @Override public void onInputDeviceAdded(int id){}
     @Override public void onInputDeviceChanged(int id){if(id==deviceId)onInputDeviceRemoved(id);}
     @Override public void onInputDeviceRemoved(int id){
-        if(id!=deviceId)return;
+        if(id!=deviceId&&id!=companion)return;
+        companion=-1;lastButton="";
         axes.clear();deviceId=-1;useProfile("tx12-default");field.lost();
     }
     @Override public void onWindowFocusChanged(boolean focus){

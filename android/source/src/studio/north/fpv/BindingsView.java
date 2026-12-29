@@ -10,7 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import static studio.north.fpv.SwitchBank.*;
 
-/** USB switch editor shared by both flight modes. */
+/** BLE and USB editor shared by both flight modes. */
 final class BindingsView extends LinearLayout {
     static final int BG=0xff101b26, LIME=0xffc6fc43,FG=0xfff4f7fa, DIM=0xffa7bac9, CARD=0xff213342;
     private final MainActivity host;
@@ -48,12 +48,60 @@ final class BindingsView extends LinearLayout {
         setBackgroundColor(BG);setClickable(true);setOrientation(VERTICAL);
         setPadding(dp(19),dp(8),dp(19),dp(6));
         LinearLayout heading=row(this);
-        box(heading,"TX12   /   Switch bindings",4,44,20,FG);
+        box(heading,"TX12   /   Controls",3,44,19,FG);
+        button(heading,"Live input",1.3f,false,this::inspect);
         button(heading,"Done",1,true,host::closeBindings);
         scroller=new ScrollView(a);body=new LinearLayout(a);body.setOrientation(VERTICAL);
         scroller.addView(body);addView(scroller,new LayoutParams(-1,0,1));overview();
     }
+    private boolean monitor,endpoints;
+    private int editing=-1;
+    static String keyName(int code){
+        return code>=320?"HID "+(code>=390?code-390+704:code-320+256):
+            KeyEvent.keyCodeToString(code).replace("KEYCODE_","").replace("BUTTON_","Key ");
+    }
+    void inspect(){
+        page();monitor=true;
+        box(body,host.radioName(),0,32,16,LIME);
+        box(body,"Move one control at a time. If a knob only changes a key at full travel, this connection carries two states.",0,36,13,DIM);
+        live=box(body,"",0,75,14,FG);refresh();
+        button(row(body),"Back",1,true,this::overview);
+    }
+    void knob(int k){
+        page();editing=k;Knob n=bank.knobs[k];
+        LinearLayout r=row(body);
+        box(r,NAME[k+6]+"    /    "+source(k+6),2,40,17,LIME);
+        button(r,"Learn",1,false,()->learn(k+6));
+        button(r,"Back",1,true,this::overview);
+        live=box(body,"",0,30,13,DIM);
+        r=row(body);
+        for(int i=0;i<4;i++){
+            final int t=i;
+            button(r,Knob.TARGET[i],1,n.target==t,()->{
+                if(t!=0&&bank.knobs[1-k].target==t)bank.knobs[1-k].set(0);
+                n.set(t);host.persist();knob(k);
+            });
+        }
+        if(n.target>0){
+            for(int i=0;i<3;i++){
+                int value=i==0?n.lo:i==1?n.hi:n.curve;
+                r=row(body);
+                box(r,(i==0?"Minimum":i==1?"Maximum":"Sensitivity")+"    "+value+(i==2||n.target==3?"%":n.target==1?"°":"×"),2,38,14,FG);
+                final int j=i;
+                for(int sign:new int[]{-1,1})button(r,sign<0?"−":"+",1,false,()->{
+                    int t=n.target,inc=sign*Knob.STEP[t];
+                    if(j==0)n.lo=Math.max(Knob.LOW[t],Math.min(n.hi-Knob.STEP[t],n.lo+inc));
+                    if(j==1)n.hi=Math.min(Knob.HIGH[t],Math.max(n.lo+Knob.STEP[t],n.hi+inc));
+                    if(j==2)n.curve=Math.max(25,Math.min(200,n.curve+sign*25));
+                    host.persist();knob(k);
+                });
+            }
+            button(row(body),n.invert?"Inverted":"Normal direction",1,n.invert,()->{n.invert=!n.invert;host.persist();knob(k);});
+        }
+        refresh();
+    }
     private void page(){
+        monitor=false;editing=-1;
         if(list)scrollTop=scroller.getScrollY();
         list=false;learn=-1;live=null;body.removeAllViews();scroller.scrollTo(0,0);
     }
@@ -65,7 +113,7 @@ final class BindingsView extends LinearLayout {
             return bank.reserved[b.axis]?"Stick conflict":n;
         }
         if(b.keys.length>1)return b.keys.length+" keys";
-        return KeyEvent.keyCodeToString(b.keys[0]-64).replace("KEYCODE_","").replace("BUTTON_","Key ");
+        return keyName(b.keys[0]-64);
     }
     void overview(){
         page();list=true;
@@ -75,17 +123,23 @@ final class BindingsView extends LinearLayout {
         for(int i=0;i<6;i++){
             final int slot=i;
             if(i!=5)r=row(body);
-            box(r,NAME[i],.45f,42,16,LIME);
+            box(r,NAME[i],.63f,42,14,LIME).setPadding(0,0,0,0);
             TextView t=button(r,source(i),1.14f,false,()->learn(slot));
             t.setTextColor(DIM);prior[i]=-99;
             for(int j=0;j<(i<4?3:1);j++){
                 final int p=j;
                 String s=(i<4?POS[j]:"Press")+"\n"+ACTION[bank.actions[i][j]];
+                if(j==1&&bank.binary(i)){cells[i][j]=box(r,"Two states",1.48f,43,12,DIM);continue;}
                 cells[i][j]=button(r,s,i<4?1.48f:1.43f,false,()->pick(slot,p));
             }
         }
+        r=row(body);
+        for(int k=0;k<2;k++){
+            final int index=k;
+            button(r,NAME[k+6]+"    /    "+Knob.TARGET[bank.knobs[k].target]+"    ·    "+source(6+k),1,false,()->knob(index));
+        }
         box(body,"Learn each switch once. Tap its input name to relearn or clear it. Actions run only when you change a position or press a button during radio flight.",0,36,12,DIM);
-        box(body,"USB setup   ·   On a dedicated simulator model, send SB, SC, SE and SF as four separate axes, then SA and SD as separate buttons. Keep stick channels independent.",0,40,12,DIM);
+        box(body,"BLE or USB   ·   For a toggle reported as one button, choose Two states. Knobs accept analog axes or digital endpoints.",0,40,12,DIM);
         refresh();scroller.post(()->scroller.scrollTo(0,scrollTop));
     }
     private void pick(int rowId,int p){
@@ -101,27 +155,29 @@ final class BindingsView extends LinearLayout {
         button(row(body),"Cancel",1,false,this::overview);
     }
     private void learn(int id){
-        page();learn=id;step=0;prompt("");
+        page();endpoints=false;learn=id;step=0;prompt("");
     }
     private void prompt(String error){
         body.removeAllViews();scroller.scrollTo(0,0);
         int id=learn;
-        String instruction=id<4?"Move "+NAME[id]+" to "+POS[step]:(step==0?"Release "+NAME[id]:"Press and hold "+NAME[id]);
-        box(body,NAME[id]+"   /   "+(step+1)+" of "+count(id),0,28,14,LIME);
+        int total=endpoints?2:count(id);
+        String instruction=id>=6?"Turn "+NAME[id]+(step==0?" fully left":" fully right"):endpoints?"Move "+NAME[id]+(step==0?" up":" down"):id<4?"Move "+NAME[id]+" to "+POS[step]:(step==0?"Release "+NAME[id]:"Press and hold "+NAME[id]);
+        box(body,NAME[id]+"   /   "+(step+1)+" of "+total,0,28,14,LIME);
         box(body,instruction,0,36,19,FG);
         box(body,"Leave the other controls still and tap Capture with the switch in this position.",0,28,13,DIM);
         live=box(body,"",0,34,12,LIME);refresh();
         if(!error.isEmpty())box(body,error,0,34,14,0xffffb080);
         LinearLayout r=row(body);
         button(r,"Cancel",1,false,this::overview);
+        if(id<4)button(r,endpoints?"Three states":"Two states",1,false,()->{endpoints=!endpoints;step=0;prompt("");});
         if(bank.bindings[id]!=null)button(r,"Clear input",1,false,()->{bank.bindings[id]=null;host.persist();overview();});
         if(host.canLearn())button(r,"Capture",1,true,()->{
             if(!host.canLearn()){overview();return;}
             bank.capture(step);
-            if(++step<count(id)){prompt("");return;}
-            String problem=bank.learn(id);
+            if(++step<total){prompt("");return;}
+            String problem=bank.learn(id,endpoints);
             if(problem!=null){step=0;prompt(problem+" Start again.");return;}
-            host.persist();overview();
+            host.persist();if(id>=6)knob(id-6);else overview();
         });
     }
     void refresh(){
@@ -132,11 +188,18 @@ final class BindingsView extends LinearLayout {
                 else shade(cells[i][0],which==1);
             }
         }else if(live!=null){
-            if(!host.canLearn()){live.setText("Connect your radio and calibrate the four stick axes first.");return;}
+            if(editing>=0){
+                float f=bank.fraction(6+editing);
+                Binding b=bank.bindings[6+editing];
+                live.setText(Float.isNaN(f)?"Learn both endpoints with sticks calibrated.":(b.axis<0?"Two states only":"Axis")+"    "+Math.round(f*100)+"%    /    Output "+Math.round(bank.knobs[editing].apply(f)*10)/10f);
+                return;
+            }
+            if(!monitor&&!host.canLearn()){live.setText("Connect your radio and calibrate the four stick axes first.");return;}
             StringBuilder sb=new StringBuilder();
-            for(int i=0;i<64;i++)if(bank.seen[i]&&!bank.reserved[i])
+            for(int i=0;i<64;i++)if(bank.seen[i]&&(monitor||!bank.reserved[i]))
                 sb.append(MotionEvent.axisToString(i).replace("AXIS_","")).append(" ").append(Math.round(bank.values[i]*100)).append("    ");
-            for(int i=64;i<SIZE;i++)if(bank.values[i]>.5f)sb.append(KeyEvent.keyCodeToString(i-64).replace("KEYCODE_","")).append("    ");
+            for(int i=64;i<SIZE;i++)if(bank.values[i]>.5f)sb.append(keyName(i-64)).append("    ");
+            if(monitor)sb.append("\nLast button    ").append(host.lastButton.isEmpty()?"—":host.lastButton);
             String s=sb.length()==0?"Waiting for switch input":sb.toString();
             if(!s.contentEquals(live.getText()))live.setText(s);
         }

@@ -59,7 +59,16 @@ final class Field extends View {
         if(!radio){Arrays.fill(axes,0);axes[0]=hover?.5f:0;}else packet();
         f.reset(hover,radio&&host.bank.manualArm(),radio);
         prefs.edit().putBoolean("hover12",hover).apply();
-        camera.flight(f);world.submit(camera);postInvalidateOnAnimation();
+        frame();postInvalidateOnAnimation();
+    }
+    void frame(){
+        camera.flight(f);
+        if(radio){
+            double pitch=host.bank.output(1,(float)f.camPitch);
+            camera.tilt(toRadians(pitch-f.camPitch));
+            camera.fov=toDegrees(2*atan(tan(toRadians(camera.fov/2))/host.bank.output(2,1)));
+        }
+        world.submit(camera);
     }
     void pause(boolean on){
         freeze=on;last=System.nanoTime();pointer[0]=pointer[1]=-1;
@@ -213,7 +222,7 @@ final class Field extends View {
         label("NORTH",80,40,18,WHITE);label("FPV",151,40,18,LIME);
         button(w-399,20,134,42,radio?"TX12  •  "+round(axes[0]*100)+"%":available?"Set up TX12":"Radio",false);
         button(w-256,20,112,42,"Switches",false);button(w-135,20,99,42,"Tuning",false);
-        label(radio?"USB RADIO    /    MODE 2":"TOUCH    /    MODE 2",38,100,12,LIME);
+        label(radio?"BLE / USB    /    MODE 2":"TOUCH    /    MODE 2",38,100,12,LIME);
         big("FREE FLIGHT",34,142,61);
         mode(193,false);mode(271,true);
         rect(36,371,314,62,13,LIME);label("Start flight",61,402,21,INK);arrow(316,402,1,INK);
@@ -256,7 +265,7 @@ final class Field extends View {
     }
     void radioPanel(){
         cv.drawColor(0xf50b1723);
-        big("TX12   /   USB RADIO",36,49,38);button(w-146,26,110,45,page==CAL?"Cancel":"Done",false);
+        big("TX12   /   BLE / USB",36,49,38);button(w-146,26,110,45,page==CAL?"Cancel":"Done",false);
         float x=w*.5f;
         if(page==CAL){
             center("STICK CALIBRATION     /     "+(step+1)+" OF 9",x,129,15,LIME);
@@ -266,7 +275,7 @@ final class Field extends View {
             button(x-120,332,240,60,"Capture",true);
             return;
         }
-        center(available?calibrated?"Calibrated    /    Move the sticks to check the readings":"Radio detected    /    Calibrate your four stick axes":"Connect the TX12 in USB Joystick mode and move both sticks",x,117,18,WHITE);
+        center(available?calibrated?"Calibrated    /    Move the sticks to check the readings":"Radio detected    /    Calibrate your four stick axes":"Pair BLE Joystick or connect USB, then move both sticks",x,117,18,WHITE);
         if(available&&calibrated){
             for(int i=0;i<4;i++){
                 float y=174+i*39;
@@ -276,7 +285,7 @@ final class Field extends View {
                 dot(x-147+320*p,y,7,LIME);label(round(axes[i]*100)+"%",x+198,y,15,LIME);
             }
         }else{
-            center("Use a data cable and a USB host adapter if needed.",x,197,16,MUTED);
+            center("Move both sticks after pairing to select the controller.",x,197,16,MUTED);
             center("Assign independent channels to throttle, yaw, pitch and roll.",x,230,16,MUTED);
             center("After calibration, open Switches to learn all six additional controls.",x,263,16,MUTED);
         }
@@ -303,10 +312,11 @@ final class Field extends View {
         long now=System.nanoTime();
         boolean ready=world.ready==id;
         if(!freeze&&f.impact.isEmpty()){
+            if(radio)f.rateScale=host.bank.output(3,(float)(100*f.rateScale))*.01;
             if(ready)f.advance((now-last)*1.e-9,axes);
             if(ready&&!f.wait&&f.impact.isEmpty())sound.tick(f);else sound.mute();
             last=now;
-            camera.flight(f);world.submit(camera);postInvalidateOnAnimation();
+            frame();postInvalidateOnAnimation();
         }
         float x=w*.5f;boolean crash=!f.impact.isEmpty();
         if(!ready&&!crash){cv.drawColor(0xe80b1723);center("Loading  "+Atlas.NAMES[id],x,240,21,LIME);return;}

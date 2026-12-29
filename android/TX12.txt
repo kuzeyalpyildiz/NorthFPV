@@ -1,0 +1,55 @@
+NORTH FPV 1.3    /    TX12 RADIO SETUP
+
+Keep the existing simulator mixes. The app learns the signals your device actually
+sends. It cannot read EdgeTX mix names. USB and Bluetooth can enumerate differently.
+Calibrate again if the axes change, and learn the controls for each connection.
+
+1. Pair the ExpressLRS BLE Joystick in system Bluetooth settings or attach a USB
+   data cable in Joystick mode. Move both sticks after connecting.
+2. Android: open Radio > Calibrate. Windows: open Controls > Calibrate.
+   Center both sticks by hand, including throttle. Capture center and then all
+   eight endpoints as requested, keeping all other controls still.
+3. Android: open Switches > Live input. Windows: look above the binding rows in
+   Controls. Move each switch separately. Axis values should change continuously
+   for analog inputs. Digital inputs show a pressed key or button.
+4. Learn each switch and choose its action. For a toggle, capture up, middle,
+   down. If its Android or Windows signal has only two states, choose Two states
+   before capture and use just up and down. The middle has no separate action.
+   For a push button capture released first, then hold it down while capturing.
+5. Open S1 or S2, tap Learn and capture fully left then fully right. Adjust
+   minimum, maximum, inversion and sensitivity. Targets are camera pitch in
+   degrees, zoom factor or rate scale in percent. Choose Off to disable a knob.
+   A knob overrides the equivalent flight setting while radio input is active.
+   With digital signals only the minimum and maximum are available. Some radios
+   send a press only at the very end of the travel.
+6. Use radio and start a flight. Trigger a fresh switch change after starting.
+   For a learned Arm or Arm / disarm action, start with minimum throttle in
+   Acro or centered throttle in Hover. Use the switch to arm. The app never
+   controls an actual drone.
+
+Current simulator layout and example actions
+  CH1-4   existing sticks   Calibrate all four
+  CH5     SD                Press = Arm / disarm
+  CH6     SB                FPV Acro / None / Hover
+  CH7     SC                Slow / Normal / Fast rates
+  CH8     SE                Tilt down / Reset tilt / Tilt up
+  CH9     SF                Resume / None / Pause
+  CH10    SA                Press = Reset flight
+  CH11    S1                Camera pitch, initially -60 to +30 degrees
+  CH12    S2                Zoom, initially 1x to 3x
+
+These are suggested actions. No new Arm binding is activated automatically.
+With S1 pitch enabled, use SE for a different action or turn off S1.
+
+ExpressLRS BLE joystick layouts that send CH1-8 as axes and CH9-16 as buttons
+cannot send full SF, S1 or S2 travel with this configuration. Test at both
+endpoints. If no button appears, confirm that the EdgeTX output reaches full
+positive travel. If you want continuous knobs, choose a joystick configuration
+that exposes their channels as axes. A USB connection alone does not guarantee
+more axes. An optional separate simulator profile can put S1/S2 on two of
+CH5-8 instead, moving displaced controls to button channels. Leave any actual
+aircraft model unchanged. Reference implementation
+https://github.com/ExpressLRS/ExpressLRS/blob/master/src/lib/BLE/devBLE.cpp
+
+This update does not install radio firmware. Device support depends on HID
+reports delivered by the OS. No physical radio was used for verification.

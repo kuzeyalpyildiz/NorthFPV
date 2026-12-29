@@ -1,0 +1,124 @@
+package studio.north.fpv;
+import static java.lang.Math.*;
+import java.util.*;
+
+/** Deterministic terrain. Ground queries use the same triangles as the near mesh. */
+final class Atlas implements Dynamics.Surface {
+    static final String[] NAMES={"Alpine Lake","Copper Narrows","Eastport","Glass District"};
+    static final String[] TAGS={"Mountain airstrip","River canyon","Container terminal","City towers"};
+    static final int SIDE=192,GAP=6,HALF=96;
+    static final double SEA=-3;
+    final int id;
+    Atlas(int id){this.id=id;}
+    static long key(int a,int b){return ((long)a<<32)^(b&0xffffffffL);}
+    static int sector(double x){return (int)floor((x+HALF)/SIDE);}
+    static int hash(int x,int z){
+        int n=x*73856093^z*19349663;
+        n=(n^(n>>>16))*0x7feb352d;n=(n^(n>>>15))*0x846ca68b;return n^(n>>>16);
+    }
+    static double rand(int x,int z){return (hash(x,z)>>>1)/2147483648.;}
+    static double smooth(double x){x=max(0,min(1,x));return x*x*(3-2*x);}
+    static double lerp(double x,double y,double a){return x+(y-x)*a;}
+    static double noise(double x,double z){
+        int a=(int)floor(x),b=(int)floor(z);double u=smooth(x-a),v=smooth(z-b);
+        return lerp(lerp(rand(a,b),rand(a+1,b),u),lerp(rand(a,b+1),rand(a+1,b+1),u),v);
+    }
+    static double mod(double x,double period){return x-period*floor(x/period);}
+    static double river(double z){return 19+63*sin(.0051*z)+23*sin(z*.011)+13*(noise(.07*z,8)-.5);}
+    double height(double x,double z){
+        if(id==3)return 0;
+        if(id==2){
+            double channel=abs(mod(x-177+24*sin(.002*z)+576,1152)-576)-108;
+            double inlet=abs(mod(z+298,768)-384)-23;
+            double quay=min(channel,max(inlet,abs(mod(x+46,1152)-280)-196));
+            return quay<2?max(-14,2.4*(quay-2)):0;
+        }
+        if(id==1){
+            double d=abs(x-river(z));
+            double bed=max(-10,min(1.5,(d-12)*.68));
+            double shoulder=12*noise(x/65,z/74)+4*noise(x/19,z/19);
+            double cut=d-54-43*noise(z/95,4)+20*noise(x/50,z/65);
+            double plateau=smooth(cut/36)*(48+108*noise(x/234,z/220)+18*noise(x/26,z/28));
+            double mesa=122*smooth((noise(x/190+27,z/175)-.48)/.26)*smooth((d-36)/46);
+            double h=bed+smooth((d-13)/27)*shoulder+plateau+mesa;
+            h+=smooth((h-14)/30)*(2.8*sin(h*.33)+1.6*sin(h*.69));
+            return h*smooth((hypot(x,z)-12)/19);
+        }
+        double bend=176+116*sin(z/316)+80*(noise(32,z/240)-.5);
+        double edge=abs(x-bend)-(93+27*noise(z*.013,19));
+        double hill=noise(x/355,z/363)*.58+noise(x/176+6,z/180)*.25+noise(x/87,z/83)*.12+noise(x/36,z/42)*.05;
+        double scale=smooth((abs(x-bend)-180)/390);
+        double mount=max(0,hill-.16)*scale*(410+190*noise(x/600,z/600));
+        double shore=max(-43,min(0,edge*.49));
+        double base=shore+smooth(edge/95)*(hill*45+6*noise(x/24,z/24)+mount);
+        double flat=max(abs(x)-66,abs(z+45)-142);
+        return base*smooth(flat/60);
+    }
+    private int cellX=Integer.MIN_VALUE,cellZ=Integer.MIN_VALUE;
+    private double a,b,c,d;
+    double terrain(double x,double z){
+        int i=(int)floor(x/GAP),j=(int)floor(z/GAP);
+        if(cellX!=i||cellZ!=j){
+            cellX=i;cellZ=j;double l=i*(double)GAP,f=j*(double)GAP;
+            a=height(l,f);b=height(l+GAP,f);c=height(l,f+GAP);d=height(l+GAP,f+GAP);
+        }
+        double u=x/GAP-i,v=z/GAP-j;
+        return u+v<1?a*(1-u-v)+b*u+c*v:d*(u+v-1)+b*(1-v)+c*(1-u);
+    }
+    public double ground(double x,double z){return max(SEA,terrain(x,z));}
+    public boolean water(double x,double z){return terrain(x,z)<=SEA;}
+    static final class Body {
+        final double x,y,z,rx,ry,rz;
+        final boolean top;
+        Body(double x,double y,double z,double w,double h,double l,boolean land){
+            this.x=x;this.y=y;this.z=z;rx=w*.5;ry=h*.5;rz=l*.5;top=land;
+        }
+        boolean near(double east,double south,double r){return abs(east-x)<rx+r&&abs(south-z)<rz+r;}
+    }
+    private final LinkedHashMap<Long,ArrayList<Body>> objects=new LinkedHashMap<Long,ArrayList<Body>>(24,.75f,true){
+        private static final long serialVersionUID=1L;
+        @Override protected boolean removeEldestEntry(Map.Entry<Long,ArrayList<Body>> e){return size()>25;}
+    };
+    private final ArrayList<Body> neighbors=new ArrayList<>();
+    private final ArrayList<Body> local=new ArrayList<>();
+    private double sampleX=Double.POSITIVE_INFINITY,sampleZ;
+    private int hereX=Integer.MIN_VALUE,hereZ=Integer.MIN_VALUE;
+    private void nearby(double x,double z){
+        int i=sector(x),j=sector(z);if(i==hereX&&j==hereZ)return;
+        hereX=i;hereZ=j;neighbors.clear();
+        for(int off=-1;off<=1;off++)for(int k=-1;k<=1;k++){
+            int u=i+off,v=j+k;long key=key(u,v);ArrayList<Body> list=objects.get(key);
+            if(list==null){
+                list=new ArrayList<>();
+                new Scenery(this,u,v,null,list,0).objects();
+                objects.put(key,list);
+            }
+            neighbors.addAll(list);
+        }
+    }
+    // Broad phase. Cache a square around the vehicle, including long spans crossing it.
+    private void candidates(double x,double z){
+        if(abs(x-sampleX)<12&&abs(z-sampleZ)<12)return;
+        nearby(x,z);sampleX=x;sampleZ=z;local.clear();
+        for(int i=0;i<neighbors.size();i++){
+            Body b=neighbors.get(i);if(b.near(x,z,13))local.add(b);
+        }
+    }
+    public double support(double x,double y,double z){
+        double h=ground(x,z);
+        candidates(x,z);
+        for(int i=0;i<local.size();i++){
+            Body b=local.get(i);double top=b.y+b.ry;
+            if(b.top&&top>h&&y>=top+.08&&b.near(x,z,.012))h=top;
+        }
+        return h;
+    }
+    public boolean strike(double x,double y,double z){
+        candidates(x,z);
+        for(int i=0;i<local.size();i++){
+            Body b=local.get(i);
+            if(abs(y-b.y)<b.ry+.126&&b.near(x,z,.13))return true;
+        }
+        return false;
+    }
+}

@@ -1,6 +1,6 @@
-# North FPV 1.2
+# North FPV 1.3
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.2.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.1. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.3.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.2. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 
@@ -25,41 +25,7 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 
 ## RadioMaster TX12
 
-1. Use a dedicated simulator model. Set up four independent stick channels. Connect the radio's USB data port to a phone supporting USB host mode with a data cable and an OTG adapter if needed. Select USB Joystick (HID) on the transmitter.
-2. Move both sticks, then open **Radio** or **Set up TX12**. Tap **Calibrate** once Android reports four or more joystick axes.
-3. Center both sticks by hand, including the throttle. Tap **Capture**. Hold each requested endpoint while tapping Capture, leaving every other control centered. The app learns channel order, reversal and endpoints.
-4. Calibration activates the radio. Open the TX12 panel to check the meters. Throttle should read 0% at bottom, 50% at center and 100% at top. Yaw right, pitch forward and roll right should read positive. Choose **Use radio** or **Use touch**.
-5. At launch and after reset, lower the throttle for Acro or center it for Hover. If manual arming is configured, trigger Arm after setting the throttle.
-
-Stick and switch data are saved by the name and vendor/product IDs reported to Android. Two controllers with identical identifiers share a profile. Recalibrate after changing mixer or USB layout. Previous native 1.1 switch bindings use the same profile keys. Recalibrate the sticks once on first use of 1.2. Disconnecting the active radio returns to the menu.
-
-### Four toggles and two push switches
-
-The 14 action slots cover three positions each on four switches and one press each on two buttons. Use independent signals. In the classic joystick layout this example is a starting point. Use the model Mixes page with a single source per channel and 100% weight.
-
-| TX12 control | Example output | Capture order |
-| --- | --- | --- |
-| SB | CH5 | Up, middle, down |
-| SC | CH6 | Up, middle, down |
-| SE | CH7 | Up, middle, down |
-| SF | CH8 | Up, middle, down |
-| SA | CH9 | Released, pressed |
-| SD | CH10 | Released, pressed |
-
-Actual Android signals depend on the phone, adapter, radio firmware and joystick layout. Use a three-value axis or distinct gamepad button states for each toggle. A single binary button cannot convey all three positions. If positions cannot be distinguished, check the channel monitor and USB mapping. See the [EdgeTX joystick manual](https://manual.edgetx.org/color-radios/model-settings/model-setup/usb-joystick).
-
-1. Calibrate the sticks, open **Switches**, then tap **Learn** next to a switch. Move only that switch. Capture its positions in the displayed order. Tap an input name to relearn or clear it. Stick channels and duplicate sources are rejected.
-2. Tap Up, Middle, Down or Press to assign an action. Choose None to clear one. All changes save immediately. Move your switches in the editor to check the highlighted positions. The editor does not execute actions.
-3. Tap **Done**, select the radio, and start a flight. Move a switch to trigger its action. Toggle positions must settle for 75 ms. Passing through Middle quickly skips that action. Each push fires once until released.
-
-| Example | Up | Middle | Down |
-| --- | --- | --- | --- |
-| SB | Disarm | None | Arm |
-| SC | FPV Acro | None | Hover |
-| SE | Slow rates | Normal rates | Fast rates |
-| SF | Tilt up 5° | Reset tilt | Tilt down 5° |
-
-Try SA for Pause / resume and SD for Reset flight. Other actions include Arm / disarm, separate Pause and Resume, Show / hide HUD and Exit to menu. Mapping Arm or Arm / disarm to a learned control enables manual arming. Disarm cuts simulated motor power. A mode change keeps attitude, position and velocity. Match the throttle to the new mode. Rates use 58%, 100% and 128% of normal response. Tilt and rate adjustments made with a switch reset on a new flight.
+See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 1.2 profiles load automatically when the device identity matches. No firmware changes are included.
 
 ## Model and scope
 

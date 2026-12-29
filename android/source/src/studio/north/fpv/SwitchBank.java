@@ -2,23 +2,63 @@ package studio.north.fpv;
 
 import java.util.Arrays;
 
-/** Six learnt sources. Identifiers 0..63 are motion axes, 64+ are Android gamepad keys.
+/** Six switches plus two knobs. Identifiers 0..63 are motion axes, 64+ are Android gamepad keys.
  * The reader captures each detent separately, independent of polarity and channel order. */
 final class SwitchBank {
-    static final String[] NAME={"SB","SC","SE","SF","SA","SD"};
+    static final String[] NAME={"SB","SC","SE","SF","SA","SD","S1","S2"};
     static final String[] POS={"Up","Middle","Down"};
     static final String[] ACTION={"None","Arm","Disarm","Arm / disarm","FPV Acro","Hover",
         "Pause","Resume","Pause / resume","Reset flight","Slow rates","Normal rates","Fast rates",
         "Tilt up 5°","Tilt down 5°","Reset tilt","Show / hide HUD","Exit to menu"};
-    static final int SIZE=384, SETTLE=75;
+    static final int SIZE=512, SETTLE=75;
     static final int NONE=-1;
     final float[] values=new float[SIZE];
     final boolean[] reserved=new boolean[64],seen=new boolean[64];
-    final int[][] actions=new int[6][3];
-    final Binding[] bindings=new Binding[6];
+    final int[][] actions=new int[8][3];
+    final Binding[] bindings=new Binding[8];
     private final int[] prev=new int[6],candidate=new int[6];
     private final long[] since=new long[6];
     final float[][] samples=new float[3][SIZE];
+    final Knob[] knobs={new Knob(1),new Knob(2)};
+    static final class Knob {
+        static final String[] TARGET={"Off","Camera pitch","Zoom","Rate scale"};
+        static final int[] LOW={0,-90,1,30},HIGH={1,60,5,150},STEP={1,5,1,5};
+        int target,lo,hi,curve=100;
+        boolean invert;
+        Knob(int t){set(t);}
+        void set(int t){
+            target=t;lo=t==1?-60:LOW[t];hi=t==1?30:t==2?3:HIGH[t];
+        }
+        float apply(float fraction){
+            float x=Math.min(1,Math.max(0,fraction));
+            if(invert)x=1-x;
+            return lo+(hi-lo)*(float)Math.pow(x,100.0/curve);
+        }
+        String serial(){return target+","+lo+","+hi+","+curve+","+(invert?1:0);}
+        void load(String str){
+            String[] p=str.split(",");
+            int t=Integer.parseInt(p[0]),l=Integer.parseInt(p[1]),h=Integer.parseInt(p[2]),c=Integer.parseInt(p[3]);
+            if(t<0||t>3||l<LOW[t]||h>HIGH[t]||h<=l||c<25||c>200)return;
+            invert=p[4].equals("1");target=t;lo=l;hi=h;curve=c;
+        }
+    }
+    boolean binary(int row){
+        Binding b=bindings[row];
+        return row<4&&b!=null&&b.samples.length==2;
+    }
+    float fraction(int row){
+        Binding b=bindings[row];
+        if(index(row)<0)return Float.NaN;
+        if(b.axis<0)return index(row);
+        return Math.max(0,Math.min(1,(values[b.axis]-b.samples[0])/(b.samples[1]-b.samples[0])));
+    }
+    float output(int target,float fallback){
+        for(int i=0;i<2;i++)if(knobs[i].target==target){
+            float input=fraction(i+6);
+            if(!Float.isNaN(input))return knobs[i].apply(input);
+        }
+        return fallback;
+    }
     interface Sink { void fire(int action); }
     SwitchBank(){rebase();}
     static int count(int i){return i<4?3:2;}
@@ -67,8 +107,9 @@ final class SwitchBank {
         }
     }
     void clearSignals(){
+        knobs[0]=new Knob(1);knobs[1]=new Knob(2);
         Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);
-        for(int i=0;i<6;i++){bindings[i]=null;Arrays.fill(actions[i],0);}
+        for(int i=0;i<8;i++){bindings[i]=null;Arrays.fill(actions[i],0);}
         rebase();
     }
     void axis(int id,float value){
@@ -78,8 +119,9 @@ final class SwitchBank {
         if(code>=0&&code+64<SIZE)values[64+code]=down?1:0;
     }
     void capture(int n){System.arraycopy(values,0,samples[n],0,SIZE);}
-    String learn(int row){
-        int count=count(row),found=-1;
+    String learn(int row){return learn(row,false);}
+    String learn(int row,boolean endpoints){
+        int count=endpoints?2:count(row),found=-1;
         for(int id=0;id<64;id++){
             if(!seen[id]||reserved[id])continue;
             float a=samples[0][id],b=samples[1][id],c=samples[2][id];
@@ -98,7 +140,7 @@ final class SwitchBank {
                 if(n==buttons.length)return "Too many buttons changed. Try one switch at a time.";
                 buttons[n++]=id;
             }
-            if(n==0)return "No distinct signal. Check the mixer and USB channel assignments.";
+            if(n==0)return "No distinct signal. Check the radio channel monitor and BLE or USB mapping.";
             next.keys=Arrays.copyOf(buttons,n);
             for(int i=0;i<count;i++){
                 int mask=0;
@@ -108,7 +150,7 @@ final class SwitchBank {
                     return "Two positions look identical. Use a three-value axis or distinct buttons.";
             }
         }
-        for(int i=0;i<6;i++)if(i!=row&&bindings[i]!=null){
+        for(int i=0;i<8;i++)if(i!=row&&bindings[i]!=null){
             for(int id=0;id<SIZE;id++)if(next.uses(id)&&bindings[i].uses(id))
                 return "That signal belongs to "+NAME[i]+". Clear it there first.";
         }
@@ -117,7 +159,7 @@ final class SwitchBank {
     int index(int row){
         Binding b=bindings[row];
         if(b==null||b.axis>=0&&(!seen[b.axis]||reserved[b.axis]))return NONE;
-        return b.index(values);
+        int pos=b.index(values);return binary(row)&&pos==1?2:pos;
     }
     void rebase(){
         for(int i=0;i<6;i++)prev[i]=candidate[i]=index(i);
@@ -139,14 +181,15 @@ final class SwitchBank {
     }
     boolean manualArm(){
         for(int i=0;i<6;i++)if(index(i)>=0)
-            for(int action:actions[i])if(action==1||action==3)return true;
+            for(int j=0;j<(i<4?3:1);j++)if(!(j==1&&binary(i))&&(actions[i][j]==1||actions[i][j]==3))return true;
         return false;
     }
     String encode(){
         StringBuilder out=new StringBuilder();
-        for(int i=0;i<6;i++){
+        for(int i=0;i<8;i++){
             for(int a:actions[i])out.append(a).append('/');
             if(bindings[i]!=null)out.append(bindings[i].serial());
+            if(i>=6)out.append('/').append(knobs[i-6].serial());
             out.append(';');
         }
         return out.toString();
@@ -154,11 +197,12 @@ final class SwitchBank {
     void load(String value){
         if(value==null||value.length()==0)return;
         String[] rows=value.split(";");
-        for(int i=0;i<6&&i<rows.length;i++){
+        for(int i=0;i<8&&i<rows.length;i++){
             try{
                 String[] row=rows[i].split("/",-1);
                 for(int j=0;j<3;j++){int a=Integer.parseInt(row[j]);actions[i][j]=a>=0&&a<ACTION.length?a:0;}
-                bindings[i]=row[3].isEmpty()?null:Binding.parse(row[3],count(i));
+                bindings[i]=row[3].isEmpty()?null:Binding.parse(row[3],i<4&&row[3].split(",").length==3?2:count(i));
+                if(i>=6&&row.length>4)knobs[i-6].load(row[4]);
             }catch(RuntimeException bad){bindings[i]=null;Arrays.fill(actions[i],0);}
         }
         rebase();
