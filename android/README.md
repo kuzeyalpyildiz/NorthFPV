@@ -1,6 +1,6 @@
-# North FPV 1.4.1
+# North FPV 1.4.2
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.1.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.4. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.2.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.4. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 

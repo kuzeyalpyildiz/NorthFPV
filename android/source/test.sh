@@ -11,6 +11,6 @@ if [ -n "${ECJ:-}" ]; then
 else
     javac -encoding UTF-8 -d "$out" "${files[@]}"
 fi
-for test in SwitchBankTest RadioTest BleTest RaceTest DynamicsTest WorldTest; do
+for test in SwitchBankTest RadioTest BleTest NamedTest RaceTest DynamicsTest WorldTest; do
     java -cp "$out" studio.north.fpv."$test"
 done

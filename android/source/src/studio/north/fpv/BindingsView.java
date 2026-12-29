@@ -78,7 +78,28 @@ final class BindingsView extends LinearLayout {
             host.persist();overview();
         });
     }
+    private final TextView[] namedCells=new TextView[8];
+    private TextView lastChange;
+    private boolean named;
     void inspect(){
+        page();named=true;
+        LinearLayout bar=row(body);
+        box(bar,"TX12   /   Live input",2,36,16,LIME);
+        button(bar,"Raw input",1,false,this::rawInput);
+        button(bar,"Back",1,false,this::overview);
+        LinearLayout line=null;
+        int col=0;
+        for(int i:new int[]{4,0,1,5,2,3,6,7}){
+            if(col++%2==0)line=row(body);
+            TextView t=box(line,"",1,39,15,FG);
+            t.setPadding(dp(14),dp(4),dp(8),dp(4));
+            namedCells[i]=t;
+        }
+        lastChange=box(body,"Move a control to see its name here",0,30,14,LIME);
+        box(body,"Saved bindings take priority. Unbound controls preview the TX12 BLE layout. Use Raw input for diagnostics.",0,30,12,DIM);
+        refresh();
+    }
+    void rawInput(){
         page();monitor=true;
         box(body,host.radioName(),0,32,16,LIME);
         box(body,"Move one control at a time. If a knob only changes a key at full travel, this connection carries two states.",0,36,13,DIM);
@@ -119,7 +140,7 @@ final class BindingsView extends LinearLayout {
         refresh();
     }
     private void page(){
-        monitor=false;editing=-1;
+        named=false;monitor=false;editing=-1;
         if(list)scrollTop=scroller.getScrollY();
         list=false;learn=-1;live=null;body.removeAllViews();scroller.scrollTo(0,0);
     }
@@ -200,6 +221,20 @@ final class BindingsView extends LinearLayout {
         });
     }
     void refresh(){
+        if(named){
+            for(int i=0;i<8;i++){
+                TextView t=namedCells[i];
+                String state=bank.liveState(i);
+                String title=NAME[i]+"     "+state;
+                if(title.contentEquals(t.getText()))continue;
+                boolean inactive=state.equals("Waiting")||state.equals("Unmapped")||state.equals("No signal")||state.equals("Stick conflict");
+                if(t.length()>0&&!inactive)lastChange.setText("Last change     "+title);
+                t.setText(title);
+                shade(t,state.equals("Pressed")||state.equals("On")||state.equals("Down"));
+                if(inactive)t.setTextColor(DIM);
+            }
+            return;
+        }
         if(list){
             for(int i=0;i<6;i++){
                 int which=bank.index(i);if(which==prior[i])continue;prior[i]=which;

@@ -12,6 +12,7 @@ final class SwitchBank {
         "Tilt up 5°","Tilt down 5°","Reset tilt","Show / hide HUD","Exit to menu"};
     static final int SIZE=512, SETTLE=75;
     static final int NONE=-1;
+    final boolean[] keySeen=new boolean[SIZE];
     final float[] values=new float[SIZE];
     final boolean[] reserved=new boolean[64],seen=new boolean[64];
     final int[][] actions=new int[8][3];
@@ -108,6 +109,38 @@ final class SwitchBank {
     }
     // Android MotionEvent Z, RZ, THROTTLE and KeyEvent BUTTON_B, C, X.
     // The channel named THROTTLE here is SC on this particular BLE profile.
+    private static final int[] BLE={14,19,-1,-1,161,11,162,163};
+    // Preview the reported TX12 layout without changing persisted flight bindings.
+    String liveState(int row){
+        Binding b=bindings[row];
+        int pos;
+        if(b!=null){
+            if(b.axis<0){
+                boolean received=false;
+                for(int key:b.keys)received|=keySeen[key];
+                if(!received)return "Waiting";
+            }
+            pos=index(row);
+            if(pos<0)return "No signal";
+            if(row>=6&&b.axis>=0)return Math.round(fraction(row)*100)+"%";
+        }else{
+            int id=BLE[row];
+            if(id<0)return "Unmapped";
+            for(Binding other:bindings)if(other!=null&&other.uses(id))return "Unmapped";
+            if(id<64){
+                if(reserved[id])return "Stick conflict";
+                if(!seen[id])return "Waiting";
+                float v=values[id];
+                pos=row<4?(v<-.5f?0:v>.5f?2:1):(v>0?1:0);
+            }else{
+                if(!keySeen[id])return "Waiting";
+                pos=values[id]>.5f?1:0;
+            }
+        }
+        if(row<4)return POS[pos];
+        if(row<6)return pos==1?"Pressed":"Released";
+        return pos==1?"On":"Off";
+    }
     String tx12Ble(){
         for(int axis:new int[]{11,14,19}){
             if(reserved[axis])return "Z, RZ or THROTTLE is a calibrated stick. Check stick calibration first.";
@@ -125,7 +158,7 @@ final class SwitchBank {
     }
     void clearSignals(){
         knobs[0]=new Knob(1);knobs[1]=new Knob(2);
-        Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);
+        Arrays.fill(keySeen,false);Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);
         for(int i=0;i<8;i++){bindings[i]=null;Arrays.fill(actions[i],0);}
         rebase();
     }
@@ -133,7 +166,7 @@ final class SwitchBank {
         if(id>=0&&id<64){values[id]=value;seen[id]=true;}
     }
     void key(int code,boolean down){
-        if(code>=0&&code+64<SIZE)values[64+code]=down?1:0;
+        if(code>=0&&code+64<SIZE){keySeen[64+code]=true;values[64+code]=down?1:0;}
     }
     void capture(int n){System.arraycopy(values,0,samples[n],0,SIZE);}
     String learn(int row){return learn(row,false);}

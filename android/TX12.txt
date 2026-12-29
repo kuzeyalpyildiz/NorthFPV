@@ -1,4 +1,11 @@
-NORTH FPV 1.4.1   /   ANDROID BLE PRESET
+NORTH FPV 1.4.2   /   NAMED LIVE INPUT
+
+Open Switches > Live input. Each physical TX12 control has a separate tile.
+Last change identifies the control that just moved. Saved mappings take
+priority. The reported BLE layout previews automatically for unbound inputs.
+Waiting means the input has not yet reported. Move it once. Unmapped means
+a distinct signal still needs to be learned. Tap Raw input to inspect Android
+events. The BLE preset below is optional for assigning flight controls.
 
 Connect your calibrated radio and move the sticks. Open Switches > BLE preset
 and review the changes. Tap Apply preset once. Verify before starting flight.
@@ -10,7 +17,7 @@ SB   RZ up -100, middle 0, down +100.
 SC   THROTTLE up -100, middle 0, down +100. This is the Android axis label.
 S1   Key C. S2   Key X. Both start Off to avoid camera jumps. Assign targets
      in Switches if you want two-state output. Live input shows ON and OFF.
-SE   SF   Existing bindings stay untouched. Check Last button and all axes in
+SE   SF   Existing bindings stay untouched. Check Raw input > Last button and all axes in
      Live input. If no change, verify the channel monitor on the TX12. Use a
      separate simulator model to test a known working channel if necessary.
 
