@@ -1,4 +1,20 @@
-NORTH FPV 1.4    /    TX12 RADIO SETUP
+NORTH FPV 1.4.1   /   ANDROID BLE PRESET
+
+Connect your calibrated radio and move the sticks. Open Switches > BLE preset
+and review the changes. Tap Apply preset once. Verify before starting flight.
+
+SD   Z released -100, pressed +100. Press triggers once. Default Arm / disarm
+     when previously unassigned. Check the action shown after applying.
+SA   Key B. Press triggers once.
+SB   RZ up -100, middle 0, down +100.
+SC   THROTTLE up -100, middle 0, down +100. This is the Android axis label.
+S1   Key C. S2   Key X. Both start Off to avoid camera jumps. Assign targets
+     in Switches if you want two-state output. Live input shows ON and OFF.
+SE   SF   Existing bindings stay untouched. Check Last button and all axes in
+     Live input. If no change, verify the channel monitor on the TX12. Use a
+     separate simulator model to test a known working channel if necessary.
+
+Manual setup for other profiles follows.
 
 Keep the existing simulator mixes. The app learns the signals your device actually
 sends. It cannot read EdgeTX mix names. USB and Bluetooth can enumerate differently.

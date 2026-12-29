@@ -49,6 +49,7 @@ final class BindingsView extends LinearLayout {
         setPadding(dp(19),dp(8),dp(19),dp(6));
         LinearLayout heading=row(this);
         box(heading,"TX12   /   Controls",3,44,19,FG);
+        button(heading,"BLE preset",1.4f,false,()->preset(""));
         button(heading,"Live input",1.3f,false,this::inspect);
         button(heading,"Done",1,true,host::closeBindings);
         scroller=new ScrollView(a);body=new LinearLayout(a);body.setOrientation(VERTICAL);
@@ -59,6 +60,23 @@ final class BindingsView extends LinearLayout {
     static String keyName(int code){
         return code>=320?"HID "+(code>=390?code-390+704:code-320+256):
             KeyEvent.keyCodeToString(code).replace("KEYCODE_","").replace("BUTTON_","Key ");
+    }
+    void preset(String error){
+        page();
+        box(body,"TX12 BLE   /   Android",0,32,17,LIME);
+        box(body,"Replace six input bindings on this device. Keep stick calibration, SE, SF and existing switch actions.",0,38,13,FG);
+        box(body,"SD   Z   −100 released / +100 pressed     •     SA   Key B\nSB   RZ     •     SC   THROTTLE     •     Up −100 / Middle 0 / Down +100",0,54,13,FG);
+        box(body,"An unassigned SD gets Arm / disarm. S1 (Key C) and S2 (Key X) start Off. Choose a target to use their two states.",0,40,13,DIM);
+        boolean ready=host.canLearn();
+        if(!ready||!error.isEmpty())box(body,ready?error:"Connect the radio and calibrate sticks first.",0,34,13,LIME);
+        LinearLayout r=row(body);
+        button(r,"Cancel",1,false,this::overview);
+        if(ready)button(r,"Apply preset",1,true,()->{
+            if(!host.canLearn()){overview();return;}
+            String msg=bank.tx12Ble();
+            if(msg!=null){preset(msg);return;}
+            host.persist();overview();
+        });
     }
     void inspect(){
         page();monitor=true;
@@ -112,6 +130,7 @@ final class BindingsView extends LinearLayout {
             String n=MotionEvent.axisToString(b.axis).replace("AXIS_","");
             return bank.reserved[b.axis]?"Stick conflict":n;
         }
+        if(i>=6&&b.keys.length==1)return keyName(b.keys[0]-64)+" (digital)";
         if(b.keys.length>1)return b.keys.length+" keys";
         return keyName(b.keys[0]-64);
     }
@@ -191,7 +210,7 @@ final class BindingsView extends LinearLayout {
             if(editing>=0){
                 float f=bank.fraction(6+editing);
                 Binding b=bank.bindings[6+editing];
-                live.setText(Float.isNaN(f)?"Learn both endpoints with sticks calibrated.":(b.axis<0?"Two states only":"Axis")+"    "+Math.round(f*100)+"%    /    Output "+Math.round(bank.knobs[editing].apply(f)*10)/10f);
+                live.setText(Float.isNaN(f)?"Learn both endpoints with sticks calibrated.":(b.axis<0?(f>.5f?"Digital HIGH":"Digital LOW"):"Axis")+"    "+Math.round(f*100)+"%    /    Output "+Math.round(bank.knobs[editing].apply(f)*10)/10f);
                 return;
             }
             if(!monitor&&!host.canLearn()){live.setText("Connect your radio and calibrate the four stick axes first.");return;}
@@ -199,6 +218,7 @@ final class BindingsView extends LinearLayout {
             for(int i=0;i<64;i++)if(bank.seen[i]&&(monitor||!bank.reserved[i]))
                 sb.append(MotionEvent.axisToString(i).replace("AXIS_","")).append(" ").append(Math.round(bank.values[i]*100)).append("    ");
             for(int i=64;i<SIZE;i++)if(bank.values[i]>.5f)sb.append(keyName(i-64)).append("    ");
+            if(monitor)for(int k=97;k<=99;k++)sb.append(k==97?"\n":"    ").append(keyName(k)).append(bank.values[k+64]>.5f?" ON":" OFF");
             if(monitor)sb.append("\nLast button    ").append(host.lastButton.isEmpty()?"—":host.lastButton);
             String s=sb.length()==0?"Waiting for switch input":sb.toString();
             if(!s.contentEquals(live.getText()))live.setText(s);

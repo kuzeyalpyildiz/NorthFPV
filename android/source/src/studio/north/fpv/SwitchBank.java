@@ -106,6 +106,23 @@ final class SwitchBank {
             return b;
         }
     }
+    // Android MotionEvent Z, RZ, THROTTLE and KeyEvent BUTTON_B, C, X.
+    // The channel named THROTTLE here is SC on this particular BLE profile.
+    String tx12Ble(){
+        for(int axis:new int[]{11,14,19}){
+            if(reserved[axis])return "Z, RZ or THROTTLE is a calibrated stick. Check stick calibration first.";
+            if(!seen[axis])return "Move SD, SB and SC on the connected BLE radio and try again.";
+        }
+        int[] rows={0,1,4,5,6,7};
+        String[] sources={"14,-1,0,1","19,-1,0,1","-1:161,0,1","11,-1,1","-1:162,0,1","-1:163,0,1"};
+        for(int i=2;i<=3;i++)if(bindings[i]!=null)
+            for(int signal:new int[]{11,14,19,161,162,163})if(bindings[i].uses(signal))
+                return "Clear the conflicting input on "+NAME[i]+" first.";
+        for(int i=0;i<rows.length;i++)bindings[rows[i]]=Binding.parse(sources[i],count(rows[i]));
+        if(actions[5][0]==0)actions[5][0]=3;
+        for(Knob k:knobs)k.set(0);
+        rebase();return null;
+    }
     void clearSignals(){
         knobs[0]=new Knob(1);knobs[1]=new Knob(2);
         Arrays.fill(values,0);Arrays.fill(seen,false);Arrays.fill(reserved,false);

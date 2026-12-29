@@ -1,6 +1,6 @@
-# North FPV 1.4
+# North FPV 1.4.1
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.3. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-1.4.1.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 1.4. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 
@@ -26,7 +26,7 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 
 ## RadioMaster TX12
 
-See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 1.3 profiles load automatically when the device identity matches. No firmware changes are included.
+See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 1.4 profiles load automatically when the device identity matches. No firmware changes are included.
 
 ## Model and scope
 

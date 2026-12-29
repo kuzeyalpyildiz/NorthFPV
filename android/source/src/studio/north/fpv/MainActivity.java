@@ -65,7 +65,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         bank.rebase();immerse();
     }
     private void useProfile(String name){
-        profile=name;bank.clearSignals();
+        profile=name;lastButton="";bank.clearSignals();
         bank.load(getPreferences(0).getString(name,getPreferences(0).getString("tx12-default","")));
         stickReady=false;
         if(editor!=null)editor.overview();
@@ -147,6 +147,10 @@ public final class MainActivity extends Activity implements InputManager.InputDe
                 evaluate();
             }
             return true;
+        }
+        if(editor!=null&&event.getDeviceId()==deviceId&&!game&&event.getRepeatCount()==0){
+            lastButton="Unmapped "+KeyEvent.keyCodeToString(code)+" / scan "+scan+(event.getAction()==KeyEvent.ACTION_DOWN?" pressed":" released");
+            editor.refresh();
         }
         return super.dispatchKeyEvent(event);
     }
