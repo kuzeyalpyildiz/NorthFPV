@@ -13,19 +13,28 @@ class Flight {
     this.reset('acro');
   }
   reset(mode){
-    this.mode=mode;this.p={...craft[mode],I:craft[mode].I.clone()};this.pos.set(0,.16,64);this.rot.identity();
+    this.disarmed=false;this.rateScale=1;this.mode=mode;this.p={...craft[mode],I:craft[mode].I.clone()};this.pos.set(0,.16,64);this.rot.identity();
     this.vel.set(0,0,0);this.omega.set(0,0,0);this.rpm.fill(0);this.cmd.fill(0);
     this.heading=0;this.lock.copy(this.pos);this.lock.y=2.6;this.braking=false;this.brakeTime=0;
     this.time=0;this.airborne=false;this.crash='';this.speed=0;this.thrust=0;
   }
+  selectMode(mode){
+    // Preserve position, heading, momentum and elapsed time when the pilot changes mode.
+    this.mode=mode;this.p={...craft[mode],I:craft[mode].I.clone()};
+    let q=this.rot;
+    this.heading=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x));
+    this.lock.copy(this.pos);if(!this.airborne)this.lock.y+=2.44;
+    this.braking=false;this.brakeTime=0;
+    if(this.airborne&&!this.disarmed)this.rpm.fill(Math.sqrt(this.p.mass*G/(4*this.p.max)));
+  }
   // Cascaded position, velocity and attitude loops for the camera quad.
   autopilot(c,dt){
     let {pos,vel,lock,target,up,temp,goal,rot,err,p}=this;
-    this.heading-=c.yaw*1.85*dt;
+    this.heading-=c.yaw*this.rateScale*1.85*dt;
     let sn=Math.sin(this.heading),cs=Math.cos(this.heading),x=c.roll,z=-c.pitch;
     let mag=Math.hypot(x,z),vx=0,vz=0;
     if(mag>.06){
-      let s=11*Math.min(1,(mag-.06)/.94)/mag;
+      let s=11*this.rateScale*Math.min(1,(mag-.06)/.94)/mag;
       vx=s*(x*cs+z*sn);vz=s*(z*cs-x*sn);this.braking=true;this.brakeTime=0;
     } else {
       if(this.braking && (Math.hypot(vel.x,vel.z)<.33 || (this.brakeTime+=dt)>2.8)){
@@ -50,7 +59,7 @@ class Flight {
     err.setFromAxisAngle(tempUp,this.heading);goal.multiply(err);
     err.copy(rot).conjugate().multiply(goal);
     target.set(err.x,err.y,err.z).multiplyScalar(err.w<0?-14:14).clampLength(0,3.4);
-    target.y-=c.yaw*1.85;
+    target.y-=c.yaw*this.rateScale*1.85;
     return p.mass*ay/Math.max(.68,up.y)/4;
   }
   step(c,set,world,dt=STEP){
@@ -68,8 +77,9 @@ class Flight {
     this.floor=world.floor(pos.x,pos.z);
     up.set(0,1,0).applyQuaternion(rot);
     let collective;
-    if(acro){
-      let e=set.expo,k=RAD*set.rate;
+    if(this.disarmed){target.set(0,0,0);collective=0}
+    else if(acro){
+      let e=set.expo,k=RAD*set.rate*this.rateScale;
       target.set(-c.pitch*k*(1-e+e*c.pitch*c.pitch),-c.yaw*k*.78*(1-e+e*c.yaw*c.yaw),-c.roll*k*(1-e+e*c.roll*c.roll));
       let t=c.throttle;collective=p.max*(.008+.18*t+.812*t*t);
     }else collective=this.autopilot(c,dt);
@@ -84,7 +94,7 @@ class Flight {
     collective=clamp(collective,.035-s*low,p.max-s*high);
     let total=0;
     for(let n=0;n<4;n++){
-      let goal=Math.sqrt(Math.max(0,collective+cmd[n]*s)/p.max);
+      let goal=this.disarmed?0:Math.sqrt(Math.max(0,collective+cmd[n]*s)/p.max);
       rpm[n]+=(goal-rpm[n])*(1-Math.exp(-dt/(p.delay*(goal>rpm[n]?1:1.28))));
       cmd[n]=p.max*rpm[n]*rpm[n];total+=cmd[n];
     }

@@ -19,7 +19,7 @@ function soundInit(){
 function motorSound(){
   if(!gain)return;
   let t=audioCtx.currentTime;
-  gain.gain.setTargetAtTime(state==='flying'?(.012+.057*flight.thrust)*config.volume/100:0,t,.038);
+  gain.gain.setTargetAtTime(state==='flying'&&!flight.disarmed&&!waiting?(.012+.057*flight.thrust)*config.volume/100:0,t,.038);
   for(let j=0;j<4;j++)voices[j].frequency.setTargetAtTime(56+(mode==='acro'?665:337)*flight.rpm[j]+j*1.1,t,.022);
 }
 function changeMode(value){
@@ -97,11 +97,53 @@ function home(){
   state='home';clearPanel();$('home').hidden=false;$('hud').hidden=true;
   neutralize(true);motorSound();changeMode(mode);refreshControl();resize();
 }
-let startedWith='touch';
+let startedWith='touch',cameraNudge=0,radioMsg='',radioUntil=0;
+function showNotice(txt){radioMsg=txt;radioUntil=performance.now()+1650;telemetry()}
+function inStartRange(){let t=controlsNow().throttle;return mode==='acro'?t<=.055:Math.abs(t-.5)<.052}
+window.radioAction=a=>{
+  if(input!=='radio'||!ready()||state==='home'||(panelType&&panelType!=='pause'&&panelType!=='crash'))return;
+  if(a===17){home();return}
+  if(a===9){start();return}
+  if(state==='crashed')return;
+  if(a===8||a===6||a===7){
+    if(state==='flying'&&a!==7)pauseFlight();
+    else if(state==='paused'&&a!==6)resume();
+    return;
+  }
+  if(state!=='flying')return;
+  let f=flight;
+  if(a>=1&&a<=3){
+    let arm=a===1||a===3&&f.disarmed;
+    if(arm&&!f.disarmed)return;
+    if(arm&&!inStartRange()){showNotice(mode==='acro'?'Lower throttle and arm again':'Center throttle and arm again');return}
+    f.disarmed=!arm;
+    if(arm){waiting=false;if(mode==='hover')f.selectMode('hover')}
+    showNotice(arm?'Armed':'Disarmed');return;
+  }
+  if(a===4||a===5){
+    let next=a===4?'acro':'hover';if(mode===next)return;
+    changeMode(next);f.selectMode(mode);cameraNudge=0;
+    if(!f.airborne)waiting=true;
+    $('flightmode').textContent=mode==='acro'?'ACRO':'HOVER';
+    $('thrLabel').textContent=mode==='acro'?'THR':'LIFT';
+    showNotice(mode==='acro'?'FPV Acro · manual throttle':'Hover · center throttle to hold');return;
+  }
+  if(a>=10&&a<=12){
+    f.rateScale=[.58,1,1.28][a-10];showNotice(['Slow rates','Normal rates','Fast rates'][a-10]);return;
+  }
+  if(a>=13&&a<=15){
+    let base=mode==='acro'?config.tilt:config.gimbal;
+    cameraNudge=a===15?0:clamp(base+cameraNudge+(a===13?5:-5),-90,60)-base;
+    showNotice('Camera tilt '+(base+cameraNudge)+'°');return;
+  }
+  if(a===16)$('hud').classList.toggle('clean');
+};
 function start(){
   if(input==='radio'&&!ready()){home();radioPanel();return}
   clearPanel();soundInit();flight.reset(mode);state='flying';startedWith=input;
-  $('home').hidden=true;$('hud').hidden=false;
+  $('home').hidden=true;$('hud').hidden=false;$('hud').classList.remove('clean');
+  cameraNudge=0;radioUntil=0;
+  flight.disarmed=!!(input==='radio'&&window.NorthAndroid&&window.NorthAndroid.manualArm&&window.NorthAndroid.manualArm());
   for(let p of pads)p.hidden=input==='radio';
   $('flightmode').textContent=mode==='acro'?'ACRO':'HOVER';
   $('thrLabel').textContent=mode==='acro'?'THR':'LIFT';
@@ -131,7 +173,9 @@ function telemetry(){
     $('homeVec').querySelector('span').textContent='H '+Math.round(distance)+' m';
   }
   let guide='';
-  if(waiting)guide=acro?'Lower throttle fully to start':'Center throttle to start hovering';
+  if(radioUntil>performance.now())guide=radioMsg;
+  else if(f.disarmed)guide=waiting?(acro?'Lower throttle and arm':'Center throttle and arm'):'Disarmed · use your arm switch';
+  else if(waiting)guide=acro?'Lower throttle fully to start':'Center throttle to start hovering';
   else if(Math.hypot(f.pos.x,f.pos.z)>500||f.pos.y>298)guide='Flight boundary · turn back';
   else if(acro&&f.time<12&&agl<.1&&v.throttle<liftOff()/100)guide='Raise throttle gently to about '+liftOff()+'%';
   else if(!acro&&f.time<4)guide='Auto takeoff · center sticks to hold';
@@ -163,7 +207,7 @@ function animate(now){
   let f=flight,c=controlsNow();
   if(state==='flying'){
     if(input==='radio'&&!ready()){pauseFlight('Radio signal lost.');return}
-    if(waiting&&(mode==='acro'?c.throttle<=.055:Math.abs(c.throttle-.5)<.052))waiting=false;
+    if(waiting&&inStartRange())waiting=false;
     if(!waiting){
       lag+=dt;
       while(lag>=STEP){f.step(c,config,world);lag-=STEP}
@@ -173,7 +217,7 @@ function animate(now){
   }
   camera.position.copy(f.pos);camera.position.y+=.048;
   if(mode==='acro')camera.quaternion.copy(f.rot);else camera.quaternion.setFromAxisAngle(tempUp,f.heading);
-  camera.quaternion.multiply(tiltQ.setFromAxisAngle(xAxis,(mode==='acro'?config.tilt:config.gimbal)*RAD));
+  camera.quaternion.multiply(tiltQ.setFromAxisAngle(xAxis,((mode==='acro'?config.tilt:config.gimbal)+cameraNudge)*RAD));
   showWorld(f.time);if(f.crash&&state==='flying')crash();
 }
 function showWorld(t){

@@ -18,13 +18,68 @@ import android.widget.FrameLayout;
 import android.widget.Button;
 import android.view.Gravity;
 import android.view.ViewGroup;
-import android.util.Log;
+import android.view.KeyEvent;
+import android.os.SystemClock;
+import android.os.Handler;
+import java.util.Arrays;
 import org.json.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class MainActivity extends Activity implements InputManager.InputDeviceListener {
+    final SwitchBank bank=new SwitchBank();
+    private BindingsView editor;
+    private String profile="tx12-default";
+    private boolean stickReady,settling;
+    private final Handler handler=new Handler(android.os.Looper.getMainLooper());
+    private final Runnable settle=new Runnable(){public void run(){settling=false;evaluate();}};
     private WebView web;
+    void persist(){
+        getPreferences(0).edit().putString(profile,bank.encode()).apply();
+        bank.rebase();
+    }
+    private void evaluate(){
+        if(editor!=null){bank.rebase();editor.refresh();return;}
+        if(paused||!canLearn()){bank.rebase();return;}
+        if(bank.update(SystemClock.uptimeMillis(),this::perform)&&!settling){
+            settling=true;handler.postDelayed(settle,SwitchBank.SETTLE+3);
+        }
+    }
+    private void perform(int action){
+        if(field!=null){field.action(action);return;}
+        if(packet!=null)flush();
+        send("window.radioAction&&radioAction("+action+")");
+    }
+    boolean canLearn(){return deviceId!=-1&&stickReady;}
+    void reserveSticks(int[] ids){
+        Arrays.fill(bank.reserved,false);
+        stickReady=ids!=null&&ids.length==4;
+        if(stickReady){
+            for(int id:ids){
+                if(id>=0&&id<64)bank.reserved[id]=true;
+                else stickReady=false;
+            }
+        }
+        bank.rebase();if(editor!=null)editor.overview();
+    }
+    void openBindings(){
+        if(editor!=null)return;
+        editor=new BindingsView(this);
+        addContentView(editor,new ViewGroup.LayoutParams(-1,-1));
+    }
+    void closeBindings(){
+        if(editor!=null){
+            if(editor.getParent()!=null)((ViewGroup)editor.getParent()).removeView(editor);
+            editor=null;
+        }
+        bank.rebase();immerse();
+    }
+    private void useProfile(String name){
+        profile=name;bank.clearSignals();
+        bank.load(getPreferences(0).getString(name,getPreferences(0).getString("tx12-default","")));
+        stickReady=false;
+        if(editor!=null)editor.overview();
+    }
     private Field field;
     private Button fallback;
     private FrameLayout frame;
@@ -46,6 +101,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        useProfile("tx12-default");
         manager=(InputManager)getSystemService(INPUT_SERVICE);
         manager.registerInputDeviceListener(this,null);
         immerse();
@@ -54,7 +110,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     }
     private void startField(){
         getPreferences(0).edit().putBoolean("lite",true).apply();
-        field=new Field(this);
+        closeBindings();reserveSticks(null);field=new Field(this);
         loaded=false;
         setContentView(field);
         if(web!=null){
@@ -66,7 +122,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     @SuppressLint("SetJavaScriptEnabled")
     void tryFull(){
         getPreferences(0).edit().putBoolean("lite",false).apply();
-        field=null;
+        closeBindings();reserveSticks(null);field=null;
         frame=new FrameLayout(this);
         web = new WebView(this);
         web.setBackgroundColor(0xff101b26);
@@ -105,6 +161,17 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         web.loadUrl("file:///android_asset/index.html");
     }
     public final class ExitButton {
+        @JavascriptInterface public boolean manualArm(){return bank.manualArm();}
+        @JavascriptInterface public void switches(){runOnUiThread(()->openBindings());}
+        @JavascriptInterface public void sticks(String names){
+            runOnUiThread(()->{
+                if(web==null)return;
+                String[] labels=names.split(",");
+                int[] ids=new int[labels.length];
+                for(int i=0;i<ids.length;i++)ids[i]=MotionEvent.axisFromString("AXIS_"+labels[i]);
+                reserveSticks(ids);
+            });
+        }
         @JavascriptInterface public void started(){runOnUiThread(new Runnable(){
             @Override public void run(){if(fallback!=null)fallback.setVisibility(View.GONE);}
         });}
@@ -134,27 +201,49 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         for(InputDevice.MotionRange range:device.getMotionRanges()){
             if((range.getSource()&InputDevice.SOURCE_CLASS_JOYSTICK)==0)continue;
             int axis=range.getAxis();
-            if(range.getRange()>0 && axis!=MotionEvent.AXIS_HAT_X && axis!=MotionEvent.AXIS_HAT_Y)
+            if(range.getRange()>0 && axis>=0 && axis<64)
                 axes.put(axis,range);
         }
         if(axes.size()<4){axes.clear();return false;}
         deviceId=device.getId();
         label=JSONObject.quote(device.getName()+" ("+device.getVendorId()+"/"+device.getProductId()+")");
+        useProfile("tx12-"+label);
         return true;
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        int code=event.getKeyCode();
+        boolean game=KeyEvent.isGamepadButton(code)||code>=KeyEvent.KEYCODE_DPAD_UP&&code<=KeyEvent.KEYCODE_DPAD_CENTER;
+        if(game&&event.getDeviceId()>=0&&select(event.getDevice())&&(event.getAction()==KeyEvent.ACTION_DOWN||event.getAction()==KeyEvent.ACTION_UP)){
+            if(event.getRepeatCount()==0){
+                bank.key(code,event.getAction()==KeyEvent.ACTION_DOWN);
+                evaluate();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event){
         if((event.getSource()&InputDevice.SOURCE_CLASS_JOYSTICK)!=0 &&
            event.getActionMasked()==MotionEvent.ACTION_MOVE && select(event.getDevice())){
+            // Process batched HID samples in order so a quick push on an analog channel is preserved.
+            for(int h=0;h<event.getHistorySize();h++){
+                for(InputDevice.MotionRange range:axes.values()){
+                    int id=range.getAxis();
+                    bank.axis(id,2f*(event.getHistoricalAxisValue(id,h)-range.getMin())/range.getRange()-1);
+                }
+                evaluate();
+            }
             StringBuilder out=new StringBuilder("window.txInput&&txInput(").append(label).append(",{");
             for(InputDevice.MotionRange range:axes.values()){
                 int id=range.getAxis();
                 float value=2f*(event.getAxisValue(id)-range.getMin())/range.getRange()-1;
+                bank.axis(id,value);
                 if(field!=null){field.input(id,value);continue;}
                 String axis=MotionEvent.axisToString(id).replace("AXIS_","");
                 out.append(JSONObject.quote(axis)).append(':').append(Math.max(-1f,Math.min(1f,value))).append(',');
             }
-            if(field!=null){field.packet();return true;}
-            packet=out.append("})").toString();
+            if(field!=null){field.packet();evaluate();return true;}
+            packet=out.append("})").toString();evaluate();
             // Coalesce joystick reports to one update per display frame. Retain stationary throttle values.
             if(!scheduled && web!=null){
                 scheduled=true;
@@ -168,13 +257,14 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     @Override public void onInputDeviceChanged(int id){if(id==deviceId)onInputDeviceRemoved(id);}
     @Override public void onInputDeviceRemoved(int id){
         if(id!=deviceId)return;
-        packet=null;axes.clear();deviceId=-1;if(field!=null)field.lost();send("window.txLost&&txLost()");
+        packet=null;axes.clear();deviceId=-1;useProfile("tx12-default");if(field!=null)field.lost();send("window.txLost&&txLost()");
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){
         super.onWindowFocusChanged(hasFocus);
         if(hasFocus)immerse();else send("window.sleepFlight&&sleepFlight()");
     }
     @Override public void onBackPressed(){
+        if(editor!=null){if(!editor.back())closeBindings();return;}
         if(field!=null){field.back();return;}
         if(loaded)send("window.goBack&&goBack()");else finish();
     }
@@ -186,7 +276,7 @@ public final class MainActivity extends Activity implements InputManager.InputDe
         super.onResume();paused=false;if(web!=null)web.onResume();immerse();flush();
     }
     @Override protected void onDestroy(){
-        manager.unregisterInputDeviceListener(this);
+        handler.removeCallbacks(settle);manager.unregisterInputDeviceListener(this);
         loaded=false;if(web!=null){web.removeJavascriptInterface("NorthAndroid");web.destroy();web=null;}super.onDestroy();
     }
 }

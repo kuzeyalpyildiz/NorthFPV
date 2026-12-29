@@ -11,7 +11,7 @@ with sync_playwright() as w:
     p.on('pageerror',lambda m:errors.append(str(m)))
     p.goto((Path(__file__).resolve().parents[1]/'assets/index.html').as_uri())
     E=p.evaluate
-    E('boot()')
+    E('window.NorthAndroid={sticks:s=>window.stickNames=s, switches:()=>window.opened=true,manualArm:()=>false,started:()=>true};boot()')
     def click(id):
         p.locator('#'+id).tap(timeout=15000)
     def frame():
@@ -50,6 +50,8 @@ with sync_playwright() as w:
     click('controls');packet();click('cal');click('capture')
     for values in [(0,0,-.89,0),(0,0,.91,0),(0,.93,0,0),(0,-.9,0,0),(0,0,0,-.94),(0,0,0,1),(1,0,0,0),(-1,0,0,0)]:
         packet(*values);E('livePanel()');click('capture')
+    assert E('stickNames')=='RX,Y,RY,X'
+    click('switches');assert E('opened')
     packet(0,0,.455,0);E('livePanel()')
     assert E('$("vthrottle").textContent')=='25%'
     click('useRadio');click('launch');frame()
@@ -66,5 +68,24 @@ with sync_playwright() as w:
     click('hover');click('launch');frame()
     assert E('!waiting && controlsNow().throttle===.5')
     print("PASS simulated reversed USB axes, persistence, 0/25/50/100% throttle, start interlocks, loss of radio")
+    E('radioAction(6)');assert E('state==="paused"')
+    E('radioAction(7)');assert E('state==="flying"')
+    E('radioAction(8)');assert E('state==="paused"')
+    E('radioAction(8)');assert E('state==="flying"')
+    E('radioAction(4)');assert E('mode==="acro"&&flight.mode==="acro"')
+    E('radioAction(5)');assert E('mode==="hover"&&flight.mode==="hover"')
+    for cmd,scale in [(10,.58),(11,1),(12,1.28)]:
+        E('radioAction('+str(cmd)+')');assert E('flight.rateScale')==scale
+    E('radioAction(13)');assert E('cameraNudge')==5
+    E('radioAction(14);radioAction(14)');assert E('cameraNudge')==-5
+    E('radioAction(15)');assert E('cameraNudge')==0
+    E('radioAction(16)');assert E('$("hud").classList.contains("clean")')
+    E('window.NorthAndroid.manualArm=()=>true; radioAction(9)');assert E('flight.disarmed')
+    E('radioAction(1)');assert E('!flight.disarmed')
+    E('radioAction(2)');assert E('flight.disarmed')
+    packet(0,0,-.89,0);E('radioAction(3)');assert E('flight.disarmed')
+    packet();E('radioAction(3)');assert E('!flight.disarmed')
+    E('radioAction(17)');assert E('state==="home"')
+    print('PASS native bridge and all 17 Alpine Lake actions')
     assert not errors,errors
     b.close()

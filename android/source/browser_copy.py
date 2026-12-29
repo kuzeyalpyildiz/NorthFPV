@@ -12,4 +12,4 @@ html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</st
 html=re.sub(r'<script src="([^"]+)"></script>',lambda m:'<script>'+read(m[1]).replace('</script',r'<\/script')+'</script>',html)
 notices='\n'.join([read('../LICENSE'),read('THREE-LICENSE.txt'),read('barlowcondensed-LICENSE.txt'),read('inter-LICENSE.txt')])
 html=html.replace('</body>','<script type="text/plain" id="notices">'+notices+'</script></body>')
-(root/'NorthFPV-1.0.html').write_text(html,encoding='utf8')
+(root/'NorthFPV-1.1.html').write_text(html,encoding='utf8')

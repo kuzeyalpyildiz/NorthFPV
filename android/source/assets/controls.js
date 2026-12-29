@@ -59,13 +59,17 @@ function controlsNow(){
   }
   return fingers;
 }
+function syncSticks(){
+  if(window.NorthAndroid&&window.NorthAndroid.sticks)
+    window.NorthAndroid.sticks(ready()?axes.map(a=>calibration[a].id).join(','):'');
+}
 function received(name,values){
   if(name!==radio){
     if(state==='flying'&&input==='radio')pauseFlight('Radio changed. Check the controller before resuming.');
     radio=name;wizard=null;calibration=radio?load('map-'+name,null):null;
     if(!radio)input='touch';
     else if(load('preferred','touch')==='radio'&&calibration&&state==='home')input='radio';
-    raw=values;refreshControl();
+    raw=values;syncSticks();refreshControl();
     if(panelType==='radio'||panelType==='wizard')radioPanel();
   }
   raw=values;
@@ -93,9 +97,11 @@ function radioPanel(){
     '<div id="device"></div>'+
     (ready()?meterMarkup():'<p>Power on the TX12, connect its USB data port to the phone via USB OTG and select <strong>USB Joystick (HID)</strong>. Move both sticks to detect the radio.</p>')+
     (radio?'<button style="width:100%;margin-top:.6rem" id="cal">'+(ready()?'Recalibrate':'Calibrate sticks')+'</button>':'')+
+    (window.NorthAndroid?'<button class="switchBtn" id="switches">Switch bindings &nbsp; · &nbsp; TX12</button>':'')+
     '<div class="buttons"><button id="useTouch">Use touch</button><button class="cta" id="useRadio" '+(ready()?'':'disabled')+'>Use radio</button></div>');
   $('device').textContent=radio||'Waiting for joystick input';
   if(radio)$('cal').onclick=()=>{wizard={step:0,map:{}};showStep()};
+  if($('switches'))$('switches').onclick=()=>{syncSticks();window.NorthAndroid.switches()};
   $('useTouch').onclick=()=>chooseInput('touch');
   $('useRadio').onclick=()=>chooseInput('radio');
   livePanel();
@@ -122,7 +128,7 @@ function showStep(){
       else wizard.map[axis].neg=raw[m];
     }
     if(n===8){
-      calibration=wizard.map;save('map-'+radio,calibration);
+      calibration=wizard.map;save('map-'+radio,calibration);syncSticks();
       radioPanel();return;
     }
     wizard.step++;showStep();

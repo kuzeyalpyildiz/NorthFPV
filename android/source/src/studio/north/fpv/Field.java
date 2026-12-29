@@ -19,6 +19,48 @@ final class Field extends View {
     private final double[] cx=new double[8],cy=new double[8],cz=new double[8];
     private final String[] prompts={"Center both sticks, including throttle","Throttle fully up","Throttle fully down","Yaw right","Yaw left","Pitch forward","Pitch back","Roll right","Roll left"};
     private int page=0,step=0;
+    private boolean cut,freeze,showHud=true;
+    private double rateScale=1,camAdjust;
+    private String flash="";
+    private long flashUntil=0;
+    private boolean crashed;
+    private void announce(String text){flash=text;flashUntil=System.nanoTime()+1600000000L;}
+    void action(int a){
+        if(!radio)return;
+        if(page==0&&crashed&&a==9){reset();page=1;invalidate();return;}
+        if(page!=1)return;
+        String msg=SwitchBank.ACTION[a];
+        if(a==17){back();return;}
+        if(a==9){reset();invalidate();return;}
+        if(a>=6&&a<=8){
+            freeze=a==8?!freeze:a==6;last=System.nanoTime();invalidate();return;
+        }
+        if(freeze)return;
+        if(a<=3){
+            boolean arm=a==1||a==3&&cut;
+            if(arm&&!cut)return;
+            if(arm&&((hover&&abs(axes[0]-.5)>.05)||(!hover&&axes[0]>.055))){
+                announce(hover?"Center throttle, then arm":"Lower throttle, then arm");invalidate();return;
+            }
+            cut=!arm;lift=0;
+            if(arm&&hover){lockX=x;lockZ=z;lockY=airborne?y:2.6;}
+            msg=arm?"Armed":"Disarmed";
+        }else if(a==4||a==5){
+            if(hover==(a==5))return;
+            heading=atan2(rotation[2],rotation[8]);
+            hover=a==5;pitchRate=rollRate=yawRate=camAdjust=0;
+            if(hover){lockX=x;lockZ=z;lockY=airborne?y:2.6;}
+            else lift=airborne?9.80665:0;
+            wait=!airborne;
+        }else if(a>=10&&a<=12)rateScale=a==10?.58:a==11?1:1.28;
+        else if(a>=13&&a<=15){
+            double base=hover?-.2:.19;
+            double tilt=a==15?base:base+camAdjust+(a==13?1:-1)*PI/36;
+            camAdjust=max(-PI/2,min(PI/3,tilt))-base;
+            msg="Tilt "+round(toDegrees(camAdjust+base))+"°";
+        }else if(a==16)showHud=!showHud;
+        announce(msg);invalidate();
+    }
     private boolean hover,available,radio,wait,airborne;
     private float w,h;
     private long last;
@@ -32,6 +74,7 @@ final class Field extends View {
     }
     private void reset(){
         x=z=vx=vy=vz=pitchRate=rollRate=yawRate=heading=lift=lockX=lockZ=seconds=0;
+        cut=radio&&activity.bank.manualArm();freeze=false;flashUntil=0;crashed=false;
         y=.16;lockY=2.6;airborne=false;
         Arrays.fill(rotation,0);rotation[0]=rotation[4]=rotation[8]=1;
         if(!radio){Arrays.fill(axes,0);axes[0]=hover?.5f:0;}
@@ -72,10 +115,10 @@ final class Field extends View {
             }
         }
         message="";
-        if(++step==9){radio=true;page=0;packet();}
+        if(++step==9){radio=true;page=0;activity.reserveSticks(map);packet();}
     }
     private static double clamp(double d,double limit){return max(-limit,min(limit,d));}
-    private static double rate(double a){return a*(.47+.53*a*a)*11.17;}
+    private double rate(double a){return rateScale*a*(.47+.53*a*a)*11.17;}
     private static void rotate(double[] m,int a,int b,double t){
         double c=cos(t),s=sin(t);
         for(int n=0;n<9;n+=3){
@@ -87,11 +130,13 @@ final class Field extends View {
         double t=axes[0],yaw=axes[1],pitch=axes[2],roll=axes[3];
         seconds+=dt;
         double ax,ay,az;
-        if(hover){
-            heading-=yaw*1.85*dt;
+        if(cut){
+            lift=0;ax=-.125*vx;ay=-9.80665-vy*(.05+.035*abs(vy));az=-.125*vz;
+        }else if(hover){
+            heading-=yaw*1.85*rateScale*dt;
             double c=cos(heading),s=sin(heading),dx=0,dz=0;
             if(hypot(roll,pitch)>.063){
-                dx=(roll*c-pitch*s)*9;dz=(-roll*s-pitch*c)*9;
+                dx=(roll*c-pitch*s)*9*rateScale;dz=(-roll*s-pitch*c)*9*rateScale;
                 lockX=x+vx*.55;lockZ=z+vz*.55;
             }else{dx=clamp(lockX-x,4);dz=clamp(lockZ-z,4);}
             if(abs(t-.5)>.055)lockY=max(.16,min(240,lockY+(t-.5)*8*dt));
@@ -120,7 +165,7 @@ final class Field extends View {
             if(abs(offset-4)<.42||(y>5.75&&offset<4.4)){end("Gate strike");return;}
         }
     }
-    private void end(String msg){message=msg;page=0;}
+    private void end(String msg){message=msg;page=0;crashed=true;}
     private double gateX(int j){return j<3?0:(j%2==0?-9:9);}
     // Project convex polygons, clipping against the camera near plane.
     private void face(int color,double... pts){
@@ -150,7 +195,7 @@ final class Field extends View {
         face(color,a,0,b,a+r,0,b,a+r,0,b+l,a,0,b+l);
     }
     private void scenery(){
-        System.arraycopy(rotation,0,cam,0,9);rotate(cam,1,2,hover?-.2:.19);
+        System.arraycopy(rotation,0,cam,0,9);rotate(cam,1,2,(hover?-.2:.19)+camAdjust);
         canvas.drawColor(0xff8dd1f2);
         for(int i=0;i<36;i++){
             double a=i*PI/18,b=(i+1)*PI/18,peak=150+85*sin(i*7.8);
@@ -196,7 +241,7 @@ final class Field extends View {
     @Override protected void onDraw(Canvas c){
         canvas=c;w=getWidth();h=getHeight();
         if(w<h){c.drawColor(INK);text("Rotate to landscape",.5f,.5f,.03f,WHITE);return;}
-        if(page==1){
+        if(page==1&&!freeze){
             long now=System.nanoTime();double delta=min(.09,(now-last)*1e-9);last=now;
             while(delta>0&&page==1){physics(min(delta,1./180));delta-=1./180;}
         }
@@ -209,8 +254,9 @@ final class Field extends View {
             if(page==0){
                 text(radio?"Radio   ·   Throttle "+round(100*axes[0])+"%":available?"Joystick detected":"Touch controls   ·   Move USB sticks to detect",.5f,.395f,.03f,WHITE);
                 button("FPV Acro",.247f,.45f,.49f,.6f,true);button("Hover",.51f,.45f,.753f,.6f,true);
-                button(radio?"Use touch":"Calibrate radio",.247f,.65f,.49f,.775f,false);
-                button("Alpine Lake",.51f,.65f,.753f,.775f,false);
+                button(radio?"Use touch":"Calibrate",.247f,.65f,.407f,.775f,false);
+                button("Switches",.418f,.65f,.581f,.775f,false);
+                button("Alpine Lake",.592f,.65f,.753f,.775f,false);
             }else{
                 text("Step "+(step+1)+" of 9",.5f,.421f,.036f,WHITE);
                 text("Hold the position, then tap Capture",.5f,.52f,.03f,WHITE);
@@ -218,10 +264,13 @@ final class Field extends View {
             }
             text(message,.5f,.852f,.028f,LIME);return;
         }
-        rect(.035f,.047f,.5f,.153f,0xcc111e29);
-        text((hover?"HOVER":"ACRO")+"   "+round(axes[0]*100)+"%    "+round(y-.16)+" m    "+round(hypot(vx,vz)*3.6)+" km/h",.267f,.114f,.035f,WHITE);
-        button("Reset",.705f,.047f,.828f,.153f,false);button("Menu",.84f,.047f,.96f,.153f,false);
-        if(wait||seconds<3)text(wait?(hover?"Center throttle":"Lower throttle fully"):(hover?"Center to hold position":"Lift off near 35%"),.5f,.234f,.037f,INK);
+        if(showHud){rect(.035f,.047f,.5f,.153f,0xcc111e29);
+        text((hover?"HOVER":"ACRO")+"   "+round(axes[0]*100)+"%    "+round(y-.16)+" m    "+round(hypot(vx,vz)*3.6)+" km/h",.267f,.114f,.035f,WHITE);}
+        button(freeze?"Resume":"Reset",.705f,.047f,.828f,.153f,false);button("Menu",.84f,.047f,.96f,.153f,false);
+        if(freeze||cut||System.nanoTime()<flashUntil){
+            rect(.28f,.19f,.72f,.28f,0xcc111e29);
+            text(freeze?"Paused":System.nanoTime()<flashUntil?flash:wait?(hover?"Center throttle to arm":"Lower throttle to arm"):"Disarmed  ·  use your arm switch",.5f,.248f,.036f,LIME);
+        }else if(wait||seconds<3)text(wait?(hover?"Center throttle":"Lower throttle fully"):(hover?"Center to hold position":"Lift off near 35%"),.5f,.234f,.037f,INK);
         pen.setColor(WHITE);c.drawCircle(w/2,h/2,h*.006f,pen);
         if(!radio)for(int i=0;i<2;i++){
             float a=(i==0?.17f:.83f)*w,b=.71f*h,r=h*.164f;
@@ -231,7 +280,7 @@ final class Field extends View {
             pen.setStyle(Paint.Style.FILL);pen.setColor(LIME);
             c.drawCircle(a+axes[i==0?1:3]*r,b-(i==0?axes[0]*2-1:axes[2])*r,.20f*r,pen);
         }
-        postInvalidateOnAnimation();
+        if(!freeze)postInvalidateOnAnimation();
     }
     @Override public boolean onTouchEvent(MotionEvent e){
         int action=e.getActionMasked(),index=e.getActionIndex();
@@ -239,17 +288,18 @@ final class Field extends View {
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             if(page!=1){
                 if(a<.247||a>.753)return true;
-                if(page==0&&b>.45&&b<.60){hover=a>.50;reset();page=1;}
+                if(page==0&&b>.45&&b<.60){hover=a>.50;camAdjust=0;rateScale=1;showHud=true;reset();page=1;}
                 else if(b>.65&&b<.775){
                     if(page==2){if(a<.5){page=0;message="";}else capture();}
-                    else if(a>.5)activity.tryFull();
-                    else if(radio){radio=false;reset();}
+                    else if(a>.585)activity.tryFull();
+                    else if(a>.412)activity.openBindings();
+                    else if(radio){radio=false;activity.reserveSticks(null);reset();}
                     else if(!available)message="Connect USB HID and move both sticks";
                     else{page=2;step=0;message="";}
                 }
                 invalidate();return true;
             }
-            if(b<.19&&a>.68){if(a>.835)page=0;reset();invalidate();return true;}
+            if(b<.19&&a>.68){if(freeze&&a<=.835){action(7);return true;}if(a>.835)page=0;reset();invalidate();return true;}
             if(!radio&&b>.42){int i=a>.5?1:0;if(pointer[i]<0)pointer[i]=e.getPointerId(index);}
         }
         for(int i=0;i<2;i++){

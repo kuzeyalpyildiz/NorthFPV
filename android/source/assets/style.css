@@ -96,3 +96,5 @@ button:disabled{opacity:.38}
 #homeVec{display:flex;align-items:center;gap:.3rem;font-size:.92rem;color:var(--lime);letter-spacing:0}
 #homeVec svg{height:1.1rem;width:1.1rem}
 #content .group{color:var(--lime);font-size:.82rem;letter-spacing:.13em;font-weight:bold;margin:1.16rem 0 .39rem}
+.switchBtn{margin-top:.6rem;width:100%;color:var(--lime);border:1px solid #c6fc4360}
+#hud.clean .status,#hud.clean .nav,#hud.clean .readings,#hud.clean #aim{visibility:hidden}
