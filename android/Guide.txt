@@ -1,4 +1,9 @@
-NORTHFPV 3.3   /   RADIO SETUP
+NORTHFPV 3.4   /   ANDROID
+
+Menus fill the landscape display. The map gains more space on wider
+phones. Display cutouts move controls inward without cropping the scene.
+
+RADIO SETUP
 
 Connect a USB or Bluetooth joystick through the operating system. Move
 both sticks. Use Settings > Controls > Calibrate radio on Android or

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build with Android SDK 35 and Java 17+ or ECJ 3.38.
+# Build with Android SDK 35 and Java 17+ or ECJ 3.48.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK directory}"
@@ -25,6 +25,6 @@ if [ ! -f "$KEY" ]; then
     mkdir -p "$(dirname "$KEY")"
     keytool -genkeypair -alias northfpv -keyalg RSA -keysize 3072 -validity 9000 -dname "CN=North FPV local build" -keystore "$KEY" -storepass:env BUILD_PASSWORD -keypass:env BUILD_PASSWORD
 fi
-"$BT/apksigner" sign --ks "$KEY" --ks-pass env:BUILD_PASSWORD --out NorthFPV-3.3.apk "$d/aligned.apk"
-"$BT/apksigner" verify --verbose NorthFPV-3.3.apk
-"$BT/zipalign" -c 4 NorthFPV-3.3.apk
+"$BT/apksigner" sign --ks "$KEY" --ks-pass env:BUILD_PASSWORD --out NorthFPV-3.4.apk "$d/aligned.apk"
+"$BT/apksigner" verify --verbose NorthFPV-3.4.apk
+"$BT/zipalign" -c 4 NorthFPV-3.4.apk

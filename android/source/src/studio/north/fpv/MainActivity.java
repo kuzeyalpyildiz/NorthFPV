@@ -88,6 +88,11 @@ public final class MainActivity extends Activity implements InputManager.InputDe
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if(android.os.Build.VERSION.SDK_INT>=28){
+            WindowManager.LayoutParams lp=getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
         useProfile("tx12-default");
         manager=(InputManager)getSystemService(INPUT_SERVICE);
         manager.registerInputDeviceListener(this,null);

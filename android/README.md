@@ -1,6 +1,6 @@
-# North FPV 3.3
+# North FPV 3.4
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.3.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 3.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.4.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 3.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
 Open **World > Freestyle** for Foundry 09, Highline, Spiral Park and Floodgate. Select Ground, the elevated pad or Precision on the Fly screen. See Guide.txt for all twelve practice lines and suggested entries. **World > Open world** contains the four original regions.

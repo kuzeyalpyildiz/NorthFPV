@@ -221,7 +221,12 @@ final class Field extends View {
                     img=BitmapFactory.decodeStream(in);art.put(name,img);
                 }catch(java.io.IOException ex){return;}
             }
-            color(WHITE);pen.setFilterBitmap(true);cv.drawBitmap(img,null,new RectF(x,y,x+w,y+h),pen);
+            color(WHITE);pen.setFilterBitmap(true);
+            float scale=max(w/(float)img.getWidth(),h/(float)img.getHeight());
+            if(name.startsWith("d"))scale=min(w/(float)img.getWidth(),h/(float)img.getHeight());
+            float dx=(img.getWidth()*scale-w)/2,dy=(img.getHeight()*scale-h)/2;
+            cv.save();cv.clipRect(x,y,x+w,y+h);
+            cv.drawBitmap(img,null,new RectF(x-dx,y-dy,x+w+dx,y+h+dy),pen);cv.restore();
         }
     };
     void syncBuild(){if(custom){race=build.type==3;hover=build.type==2;}}
@@ -229,23 +234,21 @@ final class Field extends View {
     void savePilot(){SharedPreferences.Editor e=prefs.edit();sess.save((k,v)->e.putInt(k,v));e.apply();}
     float[] sticksOut(){return sess.apply(axes,hover,radio);}
     int mode(){return custom?3:race?2:hover?1:0;}
-    float garageScale(){return min(w/1280f,480f/720f);}
+    final MenuFit fit=new MenuFit(painter);
     void hangar(){
         hangar.raw=axes;hangar.hovering=hover;hangar.radio=radio;
         if(page==MENU&&hangar.section==0){
             camera.seconds=System.nanoTime()*1.e-9;world.submit(camera);
             if(sess.weather>=4)postInvalidateDelayed(51);
         }else cv.drawColor(Hangar.BG);
-        float k=garageScale();
-        cv.save();cv.translate((w-1280*k)*.5f,(480-720*k)*.5f);cv.scale(k,k);
+
         String input=radio?"Radio":"Touch";
-        if(page==BUILD)hangar.editor(painter,input);
-        else hangar.home(painter,mode(),id,input,cfg[8],cfg[4],cfg[5]);
-        cv.restore();
+        if(page==BUILD)hangar.editor(fit,input);
+        else hangar.home(fit,mode(),id,input,cfg[8],cfg[4],cfg[5]);
     }
     void garageTouch(float x,float y,boolean moving){
-        float k=garageScale();
-        int action=hangar.input((int)((x-(w-1280*k)*.5f)/k),(int)((y-(480-720*k)*.5f)/k),page==BUILD,moving);
+        if(fit.unit<=0)return;
+        int action=hangar.input(fit.touchX(x,y),fit.touchY(y),page==BUILD,moving);
         hangar.px=hangar.py=-1;
         if(action>=0&&action<4)choose(action);
         switch(action){
@@ -368,20 +371,25 @@ final class Field extends View {
     final Paint ring=new Paint(Paint.ANTI_ALIAS_FLAG);
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);cv=c;
-        int padX=0,padY=0;
+        int padX=0,padY=0,l=0,t=0,r=0,b=0;
         if(android.os.Build.VERSION.SDK_INT>=28&&getRootWindowInsets()!=null){
             android.view.DisplayCutout cut=getRootWindowInsets().getDisplayCutout();
             if(cut!=null){
-                padX=max(cut.getSafeInsetLeft(),cut.getSafeInsetRight());
-                padY=max(cut.getSafeInsetTop(),cut.getSafeInsetBottom());
+                l=cut.getSafeInsetLeft();r=cut.getSafeInsetRight();padX=max(l,r);
+                t=cut.getSafeInsetTop();b=cut.getSafeInsetBottom();padY=max(t,b);
             }
         }
         float width=getWidth()-2*padX;
         s=min((getHeight()-2*padY)/480f,width/870f);if(s<=0)return;
         w=min(width/s,1120f);h=480;top=(getHeight()/s-h)*.5f;left=(getWidth()/s-w)*.5f;
         if(page!=FLY&&(page!=MENU||hangar.section!=0))c.drawColor(INK);
+        boolean menu=page==MENU||page==BUILD;
+        if(menu){
+            fit.fit(getWidth(),getHeight(),l,t,r,b,page==MENU&&hangar.section==0);
+            hangar();
+        }
         c.save();c.scale(s,s);c.translate(left,top);
-        if(page==MENU||page==BUILD)hangar();else if(page==FLY)flight();else radioPanel();
+        if(!menu){if(page==FLY)flight();else radioPanel();}
         if(!world.error.isEmpty()){rect(0,211,w,58,0,INK);center(world.error,w/2,240,17,WHITE);}
         else if(!msg.isEmpty()&&System.nanoTime()<until){
             float y=page==FLY?138:page==MENU?463:443;
@@ -398,7 +406,7 @@ final class Field extends View {
     boolean inside(float x,float y,float x1,float y1,float dx,float dy){return x>=x1&&y>=y1&&x<=x1+dx&&y<=y1+dy;}
     void tap(float x,float y){
         float cx=w*.5f;
-        if(page==MENU||page==BUILD){garageTouch(x,y,false);
+        if(page==MENU||page==BUILD){garageTouch((x+left)*s,(y+top)*s,false);
         }else if(page==RADIO||page==CAL){
             if(inside(x,y,w-151,15,125,66)){back();return;}
             if(page==RADIO&&inside(x,y,w-333,26,171,45)){host.nextRadio();return;}
@@ -431,7 +439,7 @@ final class Field extends View {
         }
         if(page==MENU||page==BUILD){
             if(what==MotionEvent.ACTION_DOWN||what==MotionEvent.ACTION_MOVE&&hangar.drag>=0)
-                garageTouch(e.getX()/s-left,e.getY()/s-top,what==MotionEvent.ACTION_MOVE);
+                garageTouch(e.getX(),e.getY(),what==MotionEvent.ACTION_MOVE);
             if(what==MotionEvent.ACTION_UP||what==MotionEvent.ACTION_CANCEL)hangar.drag=-1;
             return true;
         }

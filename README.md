@@ -4,7 +4,7 @@ Offline drone simulator for FPV freestyle, racing and stabilized flight.
 
 ## Current source
 
-[Android 3.3](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
+[Android 3.4](android/source/) · [Signed Android build](builds/) · [Android guide](android/README.md)
 
 [Windows 3.3](windows/) · [Windows launcher](windows/launcher.go)
 
@@ -16,6 +16,7 @@ These commits reconstruct the available release snapshots in order. Commit dates
 
 | Version | Android | Windows | Linux | Changes |
 | --- | --- | --- | --- | --- |
+| v3.4 | 3.4 | 3.3 | 3.3 | Android edge-to-edge menus |
 | v3.3 | 3.3 | 3.3 | 3.3 | Radio profiles and channel validation |
 | v3.2 | 3.2 | 3.2 | 3.2 | Settings categories and menu feedback |
 | v3.1 | 3.1 | 3.1 | 3.1 | Freestyle maps and launch pads |

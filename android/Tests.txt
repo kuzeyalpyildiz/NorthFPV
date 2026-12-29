@@ -1,3 +1,4 @@
+PASS six menu screens, eight resolutions, left/right/no cutout, edge coverage and touch mapping
 PASS 500 shuffled stick layouts, asymmetric ranges, missing and duplicate axes, ambiguous input, short HID pulses and midpoint jitter
 PASS 14 assignments, reversed axes, digital detents, fast flicks, button repeat, analog push, save/restore and conflicts
 PASS mixed BLE profile, binary SF, SD press, raw HID key, knobs, inversion, endpoints, sensitivity, legacy profiles
