@@ -2,14 +2,13 @@ name: Publish archived NorthFPV releases
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/archive-northfpv.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency: northfpv-archive
 jobs:
   publish:
-    if: github.repository == 'kuzeyalpyildiz/NorthFPV'
+    if: github.repository == 'kuzeyalpyildiz/NorthFPV' && (github.event_name == 'workflow_dispatch' || github.event.before == '1ecabe73cb33e2cc24e49eb28c882d0819de28cf')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -21,11 +20,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(wc -l < release-notes/archive.txt)" -eq 14
           mkdir -p "$RUNNER_TEMP/packages"
           work="$RUNNER_TEMP/packages"
           while read -r version sha checksum; do
             tag="v$version"
             git merge-base --is-ancestor "$sha" HEAD
+            echo "Preparing $tag"
+            if gh release view "$tag" --json isDraft -q .isDraft | grep -qx true; then
+              test "$(gh release view "$tag" --json targetCommitish -q .targetCommitish)" = "$sha"
+            fi
             if git show-ref --verify -q "refs/tags/$tag"; then
               test "$(git rev-list -1 "$tag")" = "$sha"
             fi
@@ -56,7 +60,7 @@ jobs:
             test "$(git rev-list -1 "$tag")" = "$sha"
             gh release download "$tag" --dir "$out/check"
             (cd "$out/check"; sha256sum -c "$out/SHA256SUMS"; cmp SHA256SUMS "$out/SHA256SUMS")
-            echo "$tag verified"
+            echo "$tag verified" | tee -a "$GITHUB_STEP_SUMMARY"
           done < release-notes/archive.txt
       - name: Retire only unchanged archive branches after all releases pass
         shell: bash
