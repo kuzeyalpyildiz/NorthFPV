@@ -43,3 +43,6 @@ Eastport  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
 Low city flight 2174.1 m out at 2.48 m above road
 Glass District  Hover 578.5 m up, 1995.0 m out   Acro 869.0 m up, 1627.5 m out
 PASS scenery, mesh and flight tests
+PASS seeded meshes, collisions and launches. Matched 32352 repeat terrain samples.
+PASS native random seed range, keyboard swaps, touch modes, curve clipping, tuning
+PASS World and Controls screens, profile roundtrip, throttle endpoints, weather gusts

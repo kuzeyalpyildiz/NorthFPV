@@ -1,4 +1,4 @@
-NORTH FPV 1.5   /   NAMED LIVE INPUT
+NORTH FPV 3.0   /   NAMED LIVE INPUT
 
 Open Switches > Live input. Each physical TX12 control has a separate tile.
 Last change identifies the control that just moved. Saved mappings take
@@ -29,7 +29,7 @@ Calibrate again if the axes change, and learn the controls for each connection.
 
 1. Pair the ExpressLRS BLE Joystick in system Bluetooth settings or attach a USB
    data cable in Joystick mode. Move both sticks after connecting.
-2. Android: open Controls > Calibrate. Windows: open Controls > Calibrate.
+2. Android: open Controls > Calibrate radio. Windows: open Controls > Calibrate radio.
    Center both sticks by hand, including throttle. Capture center and then all
    eight endpoints as requested, keeping all other controls still.
 3. Android: open Switches > Live input. Windows: look above the binding rows in

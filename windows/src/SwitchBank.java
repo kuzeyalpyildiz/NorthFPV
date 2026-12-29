@@ -9,7 +9,7 @@ final class SwitchBank {
     static final String[] POS={"Up","Middle","Down"};
     static final String[] ACTION={"None","Arm","Disarm","Arm / disarm","FPV Acro","Hover",
         "Pause","Resume","Pause / resume","Reset flight","Slow rates","Normal rates","Fast rates",
-        "Tilt up 5°","Tilt down 5°","Reset tilt","Show / hide HUD","Exit to menu"};
+        "Tilt up 5°","Tilt down 5°","Reset tilt","Show / hide HUD","Exit to menu","Toggle camera","Cycle weather"};
     static final int SIZE=512, SETTLE=75;
     static final int NONE=-1;
     final float[] values=new float[SIZE];

@@ -1,0 +1,63 @@
+NORTHFPV 3.0   /   FLIGHT GUIDE
+
+First flight
+  Select World, choose a region and weather, press Random and then
+  Use this world. Select an aircraft and Start flight. A good sunset
+  run is Alpine Lake, seed 471923, Golden hour. For misty city dives
+  try Glass District with Snow or Fog. The four small pictures are
+  reference views. The Fly page previews your selected world.
+
+World generation
+  Seed 000000 keeps the classic layouts. Change individual digits with
+  the arrows or press Random for a new six-digit code. Share the region,
+  seed and conditions to repeat a route in this release. The endless
+  terrain streams around you. Java builds meshes and obstacles from
+  native Rust height samples, noise fields and seeded tile values.
+  The city terrain stays flat while towers, parks and details vary.
+  Some landmarks, port infrastructure, roads and launch pads stay fixed.
+  If the native library cannot load the app shows Classic terrain only.
+
+Weather and graphics
+  Clear, Golden hour, Fog, Overcast, Rain and Snow change the lighting
+  and visibility. Rain and snow add animated precipitation. Rain brings
+  stronger gusts, fog reduces the wind. Set Base wind to zero to keep
+  the visuals with still air. No icing, prop damage or tire friction.
+  Eco gives shorter draw distance and turns off cast shadows. Medium adds
+  terrain detail and shadows. High increases range and adds reflections
+  on water or rain-wet pavement in supported scenes. Select Medium or
+  Eco if frame rate drops. The landscapes are fictional and the weather
+  is simulated offline. This simulator has no connection to real aircraft.
+
+Controls
+  Open Controls and choose one of three saved stick profiles. Select an
+  axis, then drag a slider or tap minus and plus. The graph compares
+  input with the signal sent to the flight model before aircraft rates
+  and expo. Tuning and Workshop may add their own expo. A sensitivity
+  below 100% limits maximum command. Above 100% reaches it sooner.
+  Reset axis restores one channel. Inversion of throttle applies only
+  to the radio. Verify the low end and center in Controls before takeoff.
+  Acro holds manual throttle. In Hover, manually center the radio throttle
+  to hold altitude. Touch and keyboard throttle recenter in Hover only.
+
+  Android     Controls > Calibrate radio. Use Switches for SA to SF and
+              S1 / S2. Controls > Touch layout selects modes 1 through 4,
+              pad opacity and stick travel. Mode 2 is throttle on the left.
+  Desktop     Controls > Radio & switches to learn a radio. Select Keyboard
+              to change movement and action keys. Select an existing key
+              to swap. Esc cancels key capture. Space pauses, F11 changes
+              display mode, and left Shift gives fine throttle control.
+  Both        Toggle camera and Cycle weather are new switch assignments.
+              Desktop defaults are C and V. The saved axis and switch
+              calibration remains separate from the three curve presets.
+              A two-state BLE button cannot report continuous knob travel.
+              A control with no HID events cannot be learned in software.
+
+Rebuilding native code
+  Rust/world.rs contains the generator. Rust/build.sh uses Linux x86-64
+  rustc and the bundled rust-lld in a standard Rust toolchain. Install
+  the six rust-std targets listed in the script. Tested with Rust 1.88.
+  Run bash build.sh inside Rust. Copy the appropriate library from bin
+  next to the desktop launcher working files, or copy the four Android
+  ABI folders to source/native/lib before building an APK. Android ZIP
+  includes a Linux x86-64 library under source for bash test.sh.
+  The distributed binaries already contain the appropriate libraries.

@@ -30,11 +30,11 @@ public class Desktop {
     final int[] low={0,75,0,-90,180,0,300,180,0,0},high={110,135,60,35,1120,88,1200,660,2,100},inc={5,3,3,3,20,3,20,12,1,5};
     final Sound sound=new Sound();
     void tune(){
-        f.wind=data[0]/10.;f.fov=data[1];f.tilt=data[2];f.gimbal=data[3];f.rate=data[4];f.expo=data[5]*.01;
+        cam.seed=s.seed;cam.weather=f.weather=s.weather;f.wind=data[0]/10.;f.fov=data[1];f.tilt=data[2];f.gimbal=data[3];f.rate=data[4];f.expo=data[5]*.01;
         f.mass=data[6]*.001;f.maxNewtons=data[7]/10.;cam.quality=data[8];f.volume=data[9];
     }
     void menu(int n){
-        id=(n+4)%4;page=0;cam.preview(id);f=new Dynamics(new Atlas(id));tune();paused=false;toast="";sound.mute();
+        id=(n+4)%4;page=0;cam.preview(id);f=new Dynamics(new Atlas(id,s.seed));tune();paused=false;toast="";sound.mute();
         prefs.putInt("map",id);
     }
     void choose(int mode){
@@ -54,13 +54,15 @@ public class Desktop {
     void message(String s){toast=s;until=System.nanoTime()+1800000000L;}
     void action(int a){
         if(page!=1)return;
+        if(a==18){external=!external;return;}
+        if(a==19){s.weather=(s.weather+1)%6;cam.weather=f.weather=s.weather;savePilot();message(Session.SKY[s.weather]);return;}
         if(a==17){menu(id);return;}
         if(a==9){start();return;}
         if(!f.impact.isEmpty())return;
         if(a>=6&&a<=8){paused=a==6||a==8&&!paused;return;}
         if(paused)return;
         if(a<=3){
-            if(!f.arm(a==1||a==3&&f.cut,pad.active?pad.sticks[0]:keys[0])){message(hover?"Center throttle first":"Lower throttle first");return;}
+            if(!f.arm(a==1||a==3&&f.cut,sticks()[0])){message(hover?"Center throttle first":"Lower throttle first");return;}
         }else if(a==4||a==5){
             if(race||custom){message("Select aircraft in the menu");return;}
             hover=a==5;f.setMode(hover);f.wait=!f.airborne;
@@ -73,28 +75,28 @@ public class Desktop {
     void back(){
         if(page==1&&!paused&&f.impact.isEmpty())paused=true;
         else if(page==2&&(pad.step>=0||pad.row>=0||edit>=0)){pad.cancel();edit=-1;}
+        else if(page==0&&hangar.section!=0)hangar.section=hangar.section==4?2:0;
         else if(page==0)glfwSetWindowShouldClose(win,true);
         else menu(id);
     }
     void key(int code){
+        if(page==0&&hangar.section==4&&hangar.listen>=0){
+            if(code==GLFW_KEY_ESCAPE)hangar.listen=-1;
+            else if(s.bind(hangar.listen,code)){hangar.listen=-1;savePilot();}
+            return;
+        }
         if(code==GLFW_KEY_ESCAPE)back();
         else if(code==GLFW_KEY_F11){
             long monitor=glfwGetPrimaryMonitor();GLFWVidMode v=glfwGetVideoMode(monitor);full=!full;
             if(full)glfwSetWindowMonitor(win,monitor,0,0,v.width(),v.height(),v.refreshRate());
             else glfwSetWindowMonitor(win,0,60,60,1120,630,GLFW_DONT_CARE);
         }else if(page==0){
-            if(code==GLFW_KEY_ENTER)start();
-            if(code==GLFW_KEY_LEFT||code==GLFW_KEY_RIGHT)menu(id+(code==GLFW_KEY_LEFT?-1:1));
+            if(code==GLFW_KEY_ENTER&&hangar.section==0)start();
+            if(hangar.section==0&&(code==GLFW_KEY_LEFT||code==GLFW_KEY_RIGHT))menu(id+(code==GLFW_KEY_LEFT?-1:1));
         }else if(page==1){
-            switch(code){
-                case GLFW_KEY_SPACE:action(8);break;
-                case GLFW_KEY_R:action(9);break;
-                case GLFW_KEY_H:action(16);break;
-                case GLFW_KEY_C:external=!external;break;
-                case GLFW_KEY_M:action(hover?4:5);break;
-                case GLFW_KEY_B:action(3);break;
-                case GLFW_KEY_PAGE_UP:action(13);break;
-                case GLFW_KEY_PAGE_DOWN:action(14);break;
+            if(code==GLFW_KEY_SPACE)action(8);
+            for(int i=8;i<16;i++)if(code==s.keys[i]){
+                action(new int[]{18,19,9,3,16,hover?4:5,13,14}[i-8]);break;
             }
         }else if(page==2&&code==GLFW_KEY_ENTER&&(pad.step>=0||pad.row>=0))pad.capture();
     }
@@ -103,15 +105,15 @@ public class Desktop {
         boolean disconnected=pad.poll(page==1,this::action);
         if(disconnected&&page==1){menu(id);message("Controller disconnected");}
         if(page!=1){sound.mute();return;}
-        if(!paused&&f.impact.isEmpty()&&world.ready==id){
+        if(!paused&&f.impact.isEmpty()&&world.loaded(id,s.seed)){
             if(!pad.active){
-                int t=down(GLFW_KEY_W)-down(GLFW_KEY_S);
+                int t=down(s.keys[0])-down(s.keys[1]);
                 keys[0]=hover?.5f+.5f*t:(float)max(0,min(1,keys[0]+t*dt*(down(GLFW_KEY_LEFT_SHIFT)>0?.12:.49)));
-                keys[1]=(down(GLFW_KEY_D)-down(GLFW_KEY_A))*.48f;
-                keys[2]=(down(GLFW_KEY_UP)-down(GLFW_KEY_DOWN))*(hover||race?1:.38f);
-                keys[3]=(down(GLFW_KEY_RIGHT)-down(GLFW_KEY_LEFT))*(hover||race?1:.38f);
+                keys[1]=(down(s.keys[3])-down(s.keys[2]))*.48f;
+                keys[2]=(down(s.keys[4])-down(s.keys[5]))*(hover||race?1:.38f);
+                keys[3]=(down(s.keys[7])-down(s.keys[6]))*(hover||race?1:.38f);
             }else f.rateScale=bank.output(3,(float)(f.rateScale*100))*.01;
-            f.advance(dt,pad.active?pad.sticks:keys);
+            f.advance(dt,sticks());
             if(!f.wait&&f.impact.isEmpty())sound.tick(f);else sound.mute();
         }else sound.mute();
         cam.follow(f,external);
@@ -123,8 +125,12 @@ public class Desktop {
     void button(String s,int x,int y,int width,boolean on,Runnable fn){ui.btn(s,x,y,width,48,on,fn);}
     void text(String s,int x,int y,int size,int c){ui.text(s,x,y,size,c);}
     final Hangar hangar=new Hangar(build,false);
+    final Session s=hangar.s;
+    void savePilot(){s.save(prefs::putInt);}
+    float[] sticks(){return s.apply(pad.active?pad.sticks:keys,hover,pad.active);}
     int mode(){return custom?3:race?2:hover?1:0;}
     void hangar(boolean editPage){
+        hangar.raw=pad.active?pad.sticks:keys;hangar.hovering=hover;hangar.radio=pad.active;
         hangar.px=ui.mx;hangar.py=ui.my;
         String input=pad.active?"TX12":"Keyboard";
         if(editPage)hangar.editor(ui,input);else hangar.home(ui,mode(),id,input,data[6],data[2],data[3]);
@@ -138,10 +144,16 @@ public class Desktop {
                 case Hangar.PREV:menu(id-1);break;
                 case Hangar.NEXT:menu(id+1);break;
                 case Hangar.CONTROLS:page=2;edit=-1;break;
-                case Hangar.OPTIONS:page=3;break;
+                case Hangar.OPTIONS:hangar.section=3;page=0;break;
+                case Hangar.DEFAULTS:System.arraycopy(defaults,0,data,0,10);saveTune();break;
+                case Hangar.TUNED:saveTune();break;
                 case Hangar.QUIT:glfwSetWindowShouldClose(win,true);break;
-                case Hangar.HOME:menu(id);break;
-                case Hangar.EDIT:choose(3);break;
+                case Hangar.PLACES:hangar.begin(id);hangar.section=1;page=0;break;
+                case Hangar.INPUTS:hangar.section=2;page=0;break;
+                case Hangar.APPLY:savePilot();hangar.section=0;menu(hangar.site);break;
+                case Hangar.PROFILE:savePilot();break;
+                case Hangar.HOME:hangar.section=0;menu(id);break;
+                case Hangar.EDIT:hangar.section=0;choose(3);break;
                 case Hangar.RESET:build.reset();syncBuild();saveBuild();break;
                 case 14:syncBuild();saveBuild();break;
             }
@@ -161,12 +173,12 @@ public class Desktop {
             if(f.impact.isEmpty())button("Resume",690,393,190,true,()->paused=false);
             return;
         }
-        if(hud)hangar.instruments(ui,f,mode(),(pad.active?pad.sticks:keys)[0],1280);
-        button(external?"FPV   C":"Chase   C",951,31,164,false,()->external=!external);
+        if(hud)hangar.instruments(ui,f,mode(),sticks()[0],1280);
+        button((external?"FPV   ":"Chase   ")+hangar.keyLabel(s.keys[8]),951,31,164,false,()->external=!external);
         button("Pause",1128,31,120,false,()->paused=true);
-        if(world.ready!=id||f.wait||f.cut){
+        if(!world.loaded(id,s.seed)||f.wait||f.cut){
             ui.rect(470,95,340,44,INK);
-            text(world.ready!=id?"Loading terrain…":f.wait?(hover?"Center throttle":"Lower throttle"):"Disarmed    /    B or Arm switch",492,124,17,LIME);
+            text(!world.loaded(id,s.seed)?"Loading terrain…":f.wait?(hover?"Center throttle":"Lower throttle"):"Disarmed  /  "+hangar.keyLabel(s.keys[11])+" or Arm switch",492,124,17,LIME);
         }
     }
     void panel(String s){
@@ -174,17 +186,6 @@ public class Desktop {
         ui.text(s,128,89,30,WHITE,1);button("Back",1026,65,120,false,this::back);
     }
     void saveBuild(){build.save(prefs::putInt);}
-    void tuning(){
-        panel("Flight tuning");button("Defaults",854,65,156,false,()->{System.arraycopy(defaults,0,data,0,10);saveTune();});
-        for(int i=0;i<10;i++){
-            final int n=i;int x=127+(i/5)*520,y=155+i%5*88;
-            ui.rect(x,y,495,75,CARD);text(labels[i],x+16,y+45,18,WHITE);
-            String value=i==8?new String[]{"Eco","Medium","High"}[data[i]]:i==0||i==7?String.valueOf(data[i]/10f):String.valueOf(data[i]);
-            text(value,x+311,y+46,18,LIME);
-            for(int d:new int[]{-1,1})button(d<0?"−":"+",x+(d<0?235:419),y+13,55,false,()->{data[n]=min(high[n],max(low[n],data[n]+d*inc[n]));saveTune();});
-        }
-        text("Acro hover estimate   "+round(f.hoverStick()*100)+"%     /     Use Workshop to tune custom aircraft.",130,645,18,DIM);
-    }
     void saveTune(){tune();for(int i=0;i<10;i++)prefs.putInt("tune"+i,data[i]);}
     String source(int row){
         Binding b=bank.bindings[row];if(b==null)return "Learn";
@@ -194,7 +195,7 @@ public class Desktop {
         if(edit>=0&&edit<6){
             panel(NAME[edit]+"    /    "+(edit<4?POS[slot]:"Press"));
             for(int i=0;i<ACTION.length;i++){
-                int a=i;button(ACTION[i],132+i%3*336,146+i/3*82,318,bank.actions[edit][slot]==i,()->{
+                int a=i;button(ACTION[i],132+i%3*336,140+i/3*73,318,bank.actions[edit][slot]==i,()->{
                     bank.actions[edit][slot]=a;pad.save();edit=-1;
                 });
             }
@@ -269,9 +270,9 @@ public class Desktop {
         glfwPollEvents();glfwGetFramebufferSize(win,w,h);
         long now=System.nanoTime();double dt=min(.18,(now-last)*1e-9);last=now;
         if(w[0]<=0||h[0]<=0){glfwWaitEventsTimeout(.1);return;}
-        update(dt);if(page==1||world.ready!=id)world.render(cam,w[0],h[0]);
+        update(dt);if(page==0)cam.seconds=System.nanoTime()*1e-9;if(page==1||page==0&&hangar.section==0||!world.loaded(id,s.seed))world.render(cam,w[0],h[0]);
         glfwGetWindowSize(win,w,h);ui.begin(max(1,w[0]),max(1,h[0]));
-        switch(page){case 0:hangar(false);break;case 1:flight();break;case 2:controls();break;case 3:tuning();break;case 4:hangar(true);break;}
+        switch(page){case 0:hangar(false);break;case 1:flight();break;case 2:controls();break;case 4:hangar(true);break;}
         if(now<until&&!toast.isEmpty()){ui.rect(415,116,450,47,INK);text(toast,442,146,18,LIME);}
         ui.end();
     }
@@ -284,7 +285,7 @@ public class Desktop {
         if(glGetError()!=0)throw new Exception("OpenGL test failed");
     }
     void test()throws Exception{
-        data[9]=0;
+        s.seed=s.weather=hangar.section=0;data[9]=0;
         for(int i=0;i<4;i++){
             choose(0);menu(i);
             for(int k=0;k<110&&world.ready!=i;k++)frame();
@@ -313,7 +314,21 @@ public class Desktop {
             System.out.println("PASS "+Atlas.NAMES[i]);
         }
         menu(0);page=2;frame();screenshot("win-controls");edit=6;frame();screenshot("win-knobs");
-        page=3;frame();screenshot("win-tuning");System.out.println("Desktop checks passed");
+        page=0;hangar.section=3;frame();screenshot("win-tuning");hangar.section=0;if(!Atlas.nativeMaps)throw new Exception("Rust JNI did not load");
+        s.seed=471923;choose(0);data[8]=2;
+        for(int i=0;i<4;i++){
+            s.weather=new int[]{1,0,4,5}[i];menu(i);
+            for(int k=0;k<28;k++)frame();
+            if(!world.loaded(i,s.seed))throw new Exception("Seeded map failed");
+            screenshot("home3-"+i);
+            for(int j=0;j<(i==0?6:1);j++){
+                if(i==0)cam.weather=j;
+                world.render(cam,w[0],h[0]);screenshot("valley"+i+"-"+j);
+            }
+        }
+        hangar.section=1;hangar.begin(id);frame();screenshot("places3");
+        hangar.section=4;frame();screenshot("keyboard3");hangar.section=2;hangar.axis=2;s.curves[0][2][1]=65;frame();screenshot("input3");
+        System.out.println("Desktop checks passed");
     }
     void run(boolean test)throws Exception{
         GLFWErrorCallback.createPrint().set();if(!glfwInit())throw new IOException("GLFW startup failed");
@@ -321,7 +336,7 @@ public class Desktop {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
         int width=max(800,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"NorthFPV 2.0",0,0);
+        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.0",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
         glfwSetWindowAspectRatio(win,16,9);glfwSetWindowSizeLimits(win,800,450,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());
@@ -329,7 +344,7 @@ public class Desktop {
         glfwSetKeyCallback(win,(w,k,s,a,m)->{if(a==GLFW_PRESS)key(k);});
         glfwSetWindowFocusCallback(win,(w,focused)->{if(!focused&&page==1)paused=true;});
         for(int i=0;i<10;i++)data[i]=prefs.getInt("tune"+i,defaults[i]);
-        build.load(prefs::getInt);
+        hangar.setup(data,low,high,inc);build.load(prefs::getInt);s.load(prefs::getInt);
         custom=prefs.getBoolean("custom15",false);race=custom||prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover",false);syncBuild();menu(prefs.getInt("map",0));
         if(test)test();else while(!glfwWindowShouldClose(win)){
             long begin=System.nanoTime();frame();glfwSwapBuffers(win);

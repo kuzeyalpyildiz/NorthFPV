@@ -9,7 +9,28 @@ final class Atlas implements Dynamics.Surface {
     static final int SIDE=192,GAP=6,HALF=96;
     static final double SEA=-3;
     final int id;
-    Atlas(int id){this.id=id;}
+    final int seed;
+    static final boolean nativeMaps=loadWorld();
+    private static boolean loadWorld(){
+        try{
+            if("Dalvik".equals(System.getProperty("java.vm.name")))System.loadLibrary("northmap");
+            else System.load(new java.io.File(System.mapLibraryName("northmap")).getAbsolutePath());
+            return cell(1,4,8)!=cell(2,4,8);
+        }catch(UnsatisfiedLinkError ex){System.err.println(ex);return false;}
+    }
+    private static native double sample(int seed,int kind,double x,double z);
+    private static native int cell(int seed,int x,int z);
+    Atlas(int id){this(id,0);}
+    Atlas(int id,int seed){this.id=id;this.seed=nativeMaps?seed:0;}
+    static int randomSeed(int last){
+        if(!nativeMaps)return 0;
+        long t=System.nanoTime();
+        int n=1+(cell(last+1,(int)t,(int)(t>>>32))>>>1)%999999;
+        return n==last?n%999999+1:n;
+    }
+    int tile(int x,int z){return seed==0?hash(x,z):cell(seed,x,z);}
+    double vary(int x,int z){return (tile(x,z)>>>1)/2147483648.;}
+    double field(double x,double z){return seed==0?noise(x,z):sample(seed,4,x,z);}
     static long key(int a,int b){return ((long)a<<32)^(b&0xffffffffL);}
     static int sector(double x){return (int)floor((x+HALF)/SIDE);}
     static int hash(int x,int z){
@@ -27,6 +48,7 @@ final class Atlas implements Dynamics.Surface {
     static double river(double z){return 19+63*sin(.0051*z)+23*sin(z*.011)+13*(noise(.07*z,8)-.5);}
     double height(double x,double z){
         if(id==3)return 0;
+        if(seed!=0)return sample(seed,id,x,z);
         if(id==2){
             double channel=abs(mod(x-177+24*sin(.002*z)+576,1152)-576)-108;
             double inlet=abs(mod(z+298,768)-384)-23;

@@ -4,9 +4,9 @@ import static java.lang.Math.*;
 
 /** Shared 1280 x 720 layout. Drawing and input use the same logical coordinates. */
 final class Hangar {
-    static final int BG=0xff0a0f16,SURFACE=0xff141d28,TILE=0xff1b2734,EDGE=0xff30404d,
-        WHITE=0xfff6f8fb,GRAY=0xffacbaca,ACCENT=0xffc5ff49,DARK=0xff111c0c;
-    static final int[] colors={0xff2882ff,0xffff6633,0xff3be9a1,0xffa169ff,0xffdfe9f4,ACCENT};
+    static final int BG=0xff0e1013,SURFACE=0xff181c21,TILE=0xff262b31,EDGE=0xff383e45,
+        WHITE=0xfff6f8fb,GRAY=0xffacb5c1,ACCENT=0xffff734b,DARK=0xff130f0d;
+    static final int[] colors={0xff2882ff,0xffff6633,0xff3be9a1,0xffa169ff,0xffdfe9f4,0xffc5ff49};
     static final int EDIT=4,START=5,PREV=6,NEXT=7,CONTROLS=8,OPTIONS=9,SWITCH=10,QUIT=11,HOME=12,RESET=13;
     interface Draw {
         void box(int x,int y,int w,int h,int radius,int color);
@@ -28,30 +28,52 @@ final class Hangar {
         g.line(x-4*d,y-7,x+4*d,y,3,c);g.line(x+4*d,y,x-4*d,y+7,3,c);
     }
     void button(String s,int x,int y,int w,int h,boolean hot){
-        box(x,y,w,h,10,hot?over(x,y,w,h)?0xffdaff8e:ACCENT:over(x,y,w,h)?EDGE:TILE);
+        box(x,y,w,h,6,hot?over(x,y,w,h)?0xffff9e80:ACCENT:over(x,y,w,h)?EDGE:TILE);
         center(s,x+w/2,y+h/2,18,hot?DARK:WHITE);
     }
-    void header(boolean editing,String input){
-        box(0,0,1280,81,0,0xf50b1017);
-        box(0,80,1280,1,0,0x45a5b6c6);
-        for(int k=0;k<3;k++){
-            int x=49+k*12;
-            g.line(x+(k==1?11:0),54,x+(k==1?0:11),26,7,ACCENT);
-        }
-        t("NORTH",102,40,24,WHITE);t("FPV",198,40,24,ACCENT);
-        String[] nav={"Fly","Workshop","Controls",mobile?"Switches":"Tuning",mobile?"Tuning":"Quit"};
-        for(int i=0;i<nav.length;i++){
-            int x=289+i*142;boolean active=i==(editing?1:0);
-            center(nav[i],x+71,40,19,active?ACCENT:over(x,0,142,81)?WHITE:GRAY);
-            if(active)box(x+29,77,84,4,2,ACCENT);
-        }
-        box(1060,22,1,36,0,EDGE);box(1092,36,9,9,5,ACCENT);
-        t(input,1113,40,16,WHITE);
+    final Session s=new Session();
+    static final int PLACES=20,INPUTS=21,APPLY=22,PROFILE=23;
+    int section,axis,draft,site,climate;
+    float[] raw;
+    boolean hovering,radio;
+    void begin(int region){
+        draft=s.seed;site=region;climate=s.weather;
     }
-    void dial(int x,int y,int radius){
-        for(int i=0;i<120;i++){
-            double a=i*PI/60;int r=radius+(i%5==0?10:4);
-            g.line(x+(int)(cos(a)*radius),y+(int)(sin(a)*radius),x+(int)(cos(a)*r),y+(int)(sin(a)*r),1,i%5==0?0x85cce1ef:0x43cce1ef);
+    String code(int v){return Integer.toString(1000000+v).substring(1);}
+    void header(boolean editing,String input){
+        box(0,0,1280,78,0,BG);box(0,77,1280,1,0,EDGE);
+        for(int k=0;k<3;k++){
+            int x=39+k*12;
+            g.line(x+(k==1?10:0),51,x+(k==1?0:10),27,6,ACCENT);
+        }
+        t("NORTH",92,39,23,WHITE);t("FPV",183,39,23,ACCENT);
+        String[] nav={"Fly","World","Workshop","Controls","Tuning",mobile?"Switches":"Exit"};
+        for(int i=0;i<nav.length;i++){
+            int x=261+i*133;
+            boolean active=i==(editing?2:section==2||section==4?3:section==3?4:section);
+            center(nav[i],x+66,39,18,active?WHITE:over(x,0,133,78)?ACCENT:GRAY);
+            if(active)box(x+30,73,72,4,0,ACCENT);
+        }
+        box(1082,22,1,33,0,EDGE);box(1112,35,8,8,4,radio?0xff63e0bd:WHITE);
+        t(input,1132,39,16,WHITE);
+    }
+    void weatherIcon(int w,int x,int y,int c){
+        if(w<2){
+            box(x-8,y-8,16,16,8,c);
+            for(int i=0;i<8;i++){
+                double a=i*PI/4;
+                g.line(x+(int)round(12*cos(a)),y+(int)round(12*sin(a)),x+(int)round(16*cos(a)),y+(int)round(16*sin(a)),2,c);
+            }
+            if(w==1)box(x-17,y+5,34,3,1,c);
+        }else if(w==2){
+            for(int j=-1;j<=1;j++)box(x-14+(j==0?4:0),y+j*7,26,3,1,c);
+        }else{
+            box(x-14,y-6,28,12,6,c);box(x-8,y-13,16,16,8,c);
+            if(w>3)for(int j=-1;j<=1;j++){
+                int u=x+8*j;
+                if(w==4)g.line(u,y+10,u-2,y+15,2,c);
+                else box(u-2,y+(j==0?13:9),4,4,2,c);
+            }
         }
     }
     int frame(int mode){return mode==3?b.type:mode==0?0:mode==1?2:3;}
@@ -59,53 +81,231 @@ final class Hangar {
     String modeName(int mode){return new String[]{"FPV Acro","Hover","Rocket 350","Custom"}[mode];}
     void home(Draw draw,int mode,int region,String input,int mass,int angle,int gimbal){
         g=draw;lastMode=mode;
-        g.image("b"+region,0,0,1280,720);
-        dial(863,263,160);
-        g.image(art(mode),532,81,661,374);
+        if(section==3){tuning(input);return;}
+        if(section==4){layout(input);return;}
+        if(section==1){places(input);return;}
+        if(section==2){controls(input);return;}
         header(false,input);
-        box(54,134,36,3,1,ACCENT);
-        int f=frame(mode);
-        String[] desc={"MANUAL  /  RATE MODE","MANUAL  /  DUCTED","STABILIZED  /  POSITION HOLD","ASSISTED  /  PURSUIT"};
-        t(desc[f],104,135,15,ACCENT);
-        t(mode==3?Dynamics.Build.names[f]:modeName(mode),49,206,mode==3&&f==1?63:74,WHITE);
-        String[] hint={"Full rotation on every axis.","Light frame with guarded props.","Release the sticks to brake and hold.","Carve wide turns at high speed."};
-        note(hint[f],54,270,21,WHITE);
-        String primary=f==3?(mode==3?b.value(0):"350 km/h"):(mode==3?b.v[11]:f==2?910:mass)+" g";
-        t(f==3?"TARGET":"MASS",54,335,14,GRAY);t(primary,54,370,25,WHITE);
-        box(212,323,1,61,0,0x55b6c7d7);
-        t("CAMERA",240,335,14,GRAY);
-        t((mode==3?b.v[5]:f==2?gimbal:f==3?0:angle)+"°",240,370,25,WHITE);
-        if(mode==3)button("Edit build",365,325,144,55,false);
-        for(int i=0;i<4;i++){
-            int x=52+i*297;boolean active=i==mode;
-            box(x,451,285,104,13,active?ACCENT:over(x,451,285,104)?0xff667e94:EDGE);
-            box(x+2,453,281,100,11,active?0xff233127:0xff141d27);
-            g.image(art(i),x+9,468,116,66);
-            t(modeName(i),x+135,490,20,active?ACCENT:WHITE);
-            note(i==3?Dynamics.Build.names[b.type]:i==0?"Freestyle":i==1?"Camera":"Speed",x+135,520,16,GRAY);
-        }
-        box(0,588,1280,132,0,0xff101822);box(0,588,1280,1,0,EDGE);
-        g.image("m"+region,52,612,153,86);
-        t("0"+(region+1)+"   /   04     "+Atlas.TAGS[region].toUpperCase(java.util.Locale.ROOT),230,635,14,GRAY);
-        t(Atlas.NAMES[region],229,672,29,WHITE);
+        for(int i=0;i<90;i++)box(0,720-4*(i+1),852,4,0,((int)(237*pow(1-i/90.,1.5))<<24)|0x070a10);
+        box(0,78,852,1,0,0x49445055);
+        box(38,110,224,50,7,0xdf11151a);
+        weatherIcon(s.weather,67,135,WHITE);
+        t(Session.SKY[s.weather],95,135,17,WHITE);chevron(240,135,1,GRAY);
+        box(708,110,106,50,7,0xdf11151a);
+        center("0"+(region+1)+"  /  04",761,135,16,WHITE);
+        box(43,500,28,4,0,ACCENT);
+        t(Atlas.TAGS[region].toUpperCase(java.util.Locale.ROOT),85,502,15,WHITE);
+        t(Atlas.NAMES[region],38,555,53,WHITE);
+        button("Change world",41,615,190,61,false);
+        t("SEED   "+code(s.seed),254,645,16,WHITE);
         for(int j=0;j<2;j++){
-            int x=592+74*j;box(x,623,62,62,10,over(x,623,62,62)?EDGE:TILE);chevron(x+31,654,2*j-1,WHITE);
+            int x=678+68*j;
+            box(x,615,60,61,7,over(x,615,60,61)?EDGE:TILE);chevron(x+30,645,j*2-1,WHITE);
         }
-        box(844,615,384,78,12,over(844,615,384,78)?0xffdaff8e:ACCENT);
-        t("Start flight",878,654,25,DARK);
-        g.line(1159,654,1191,654,3,DARK);chevron(1187,654,1,DARK);
+        box(852,78,428,642,0,0xf8121519);
+        t("AIRCRAFT",883,114,15,GRAY);t("0"+(mode+1),1218,114,15,ACCENT);
+        int f=frame(mode);
+        g.image(art(mode),871,119,390,221);
+        t(f==3?mode==3?b.value(0):"350 km/h":(mode==3?b.v[11]:f==2?910:mass)+" g",886,338,18,WHITE);
+        note("Camera   "+(mode==3?b.v[5]:f==2?gimbal:f==3?0:angle)+"°",1111,338,17,GRAY);
+        for(int i=0;i<4;i++){
+            int y=369+55*i;boolean on=i==mode;
+            if(on||over(880,y,372,51))box(878,y,375,50,6,on?0xff393332:TILE);
+            if(on)box(878,y+8,4,34,2,ACCENT);
+            t(modeName(i),897,y+25,19,on?WHITE:GRAY);
+            note(i==3?Dynamics.Build.names[b.type]:i==0?"Freestyle":i==1?"Stabilized":"Pursuit",1084,y+25,16,on?WHITE:GRAY);
+            if(i==3)chevron(1225,y+25,1,ACCENT);
+        }
+        box(878,610,375,71,7,over(878,610,375,71)?0xffff9774:ACCENT);
+        t("Start flight",903,645,24,DARK);
+        g.line(1187,645,1218,645,3,DARK);chevron(1214,645,1,DARK);
+    }
+    void places(String input){
+        box(0,0,1280,720,0,BG);header(false,input);
+        t("Choose a region",41,129,32,WHITE);
+        for(int i=0;i<4;i++){
+            int x=42+(i%2)*329,y=177+(i/2)*248;
+            boolean on=i==site;
+            box(x-3,y-3,316,226,5,on?ACCENT:over(x,y,310,220)?GRAY:TILE);
+            g.image("m"+i,x,y,310,174);box(x,y+174,310,46,0,on?ACCENT:TILE);
+            t(Atlas.NAMES[i],x+14,y+197,18,on?DARK:WHITE);
+            if(on)chevron(x+284,y+197,1,DARK);
+        }
+        box(714,114,522,570,12,SURFACE);
+        t("Conditions",741,155,24,WHITE);
+        for(int i=0;i<6;i++){
+            int x=740+(i%2)*239,y=192+(i/2)*62;
+            boolean on=i==climate;
+            box(x,y,229,53,6,on?WHITE:over(x,y,229,53)?EDGE:TILE);
+            weatherIcon(i,x+34,y+26,on?DARK:GRAY);
+            t(Session.SKY[i],x+66,y+26,18,on?DARK:WHITE);
+        }
+        t("Map seed",742,408,22,WHITE);
+        if(Atlas.nativeMaps){
+            button("Classic",949,385,125,46,false);button("Random",1084,385,125,46,false);
+            String digits=code(draft);
+            for(int i=0;i<6;i++){
+                int x=742+79*i;
+                box(x,448,70,126,6,TILE);
+                for(int j=0;j<2;j++){
+                    int y=471+80*j,d=j*2-1;
+                    g.line(x+28,y-d*3,x+35,y+d*3,2,ACCENT);
+                    g.line(x+35,y+d*3,x+42,y-d*3,2,ACCENT);
+                }
+                center(digits.substring(i,i+1),x+35,511,31,WHITE);
+            }
+        }else note("Classic terrain only. Native map library missing.",742,510,17,GRAY);
+        button("Use this world",741,597,469,62,true);
+    }
+    void curveSlide(int x){
+        int j=drag-50;
+        s.curves[s.pilot][axis][j]=Session.MIN[j]+round(max(0,min(1,(x-693)/485f))*(Session.MAX[j]-Session.MIN[j]));
+    }
+    float normal(float v){return axis==0?v:v*.5f+.5f;}
+    float curve(float u){return normal(s.channel(axis,axis==0?u:2*u-1,hovering,radio));}
+    void controls(String input){
+        box(0,0,1280,720,0,BG);header(false,input);
+        t("Stick response",46,130,33,WHITE);
+        for(int i=0;i<3;i++)button(Session.PROFILE[i],673+i*189,104,180,52,i==s.pilot);
+        for(int i=0;i<4;i++)button(Session.CHANNEL[i],46+299*i,181,289,56,i==axis);
+        box(45,261,568,342,10,SURFACE);
+        t("RESPONSE",72,296,14,GRAY);
+        float val=normal(raw[axis]);
+        t("IN   "+round(raw[axis]*100)+"%",276,296,17,WHITE);
+        t("OUT   "+round(s.channel(axis,raw[axis],hovering,radio)*100)+"%",425,296,17,ACCENT);
+        int x=80,y=561,w=500,h=222;
+        for(int j=0;j<=10;j++){
+            int c=j==5?0xff56606b:EDGE;
+            box(x+w*j/10,y-h,1,h,0,c);box(x,y-h*j/10,w,1,0,c);
+        }
+        g.line(x,y,x+w,y-h,1,GRAY);
+        for(int j=1;j<=100;j++)g.line(x+5*j-5,y-round(h*curve((j-1)*.01f)),x+5*j,y-round(h*curve(j*.01f)),3,ACCENT);
+        int ux=x+round(val*w),uy=y-round(curve(val)*h);
+        box(ux-9,uy-9,18,18,9,WHITE);box(ux-5,uy-5,10,10,5,DARK);
+        int[] v=s.curves[s.pilot][axis];
+        for(int j=0;j<3;j++){
+            int top=287+j*82;
+            t(j==0?"Dead zone":j==1?"Expo":"Sensitivity",661,top,19,WHITE);
+            center(v[j]+"%",1193,top,19,ACCENT);
+            int a=round(485f*(v[j]-Session.MIN[j])/(Session.MAX[j]-Session.MIN[j]));
+            box(693,top+36,485,5,2,EDGE);box(693,top+36,a,5,2,ACCENT);box(683+a,top+29,20,20,10,WHITE);
+            center("−",661,top+37,25,GRAY);center("+",1210,top+37,25,GRAY);
+        }
+        button(v[3]==1?"Inverted":"Normal direction",656,533,276,56,v[3]==1);
+        button("Reset axis",945,533,285,56,false);
+        button(mobile?"Touch layout":"Keyboard",46,622,199,61,false);
+        note(axis==0?"Throttle invert is radio only.":"Before aircraft rates and expo.",270,652,16,GRAY);
+        button(mobile?"Calibrate radio":"Radio & switches",656,622,276,61,false);
+        button("Done",945,622,285,61,true);
+    }
+    static final int TUNED=24,DEFAULTS=25;
+    static final String[] SETTINGS={"Graphics","Motor sound","Base wind","Field of view","FPV angle","Hover gimbal","Acro rate","Acro expo","Quad mass","Peak thrust"};
+    static final int[] PHONE={1,2,0,3,4,5,6,7,8,9},PC={8,9,0,1,2,3,4,5,6,7};
+    int[] values,low,high,step,order;
+    void setup(int[] v,int[] minval,int[] maxval,int[] inc){
+        values=v;low=minval;high=maxval;step=inc;order=mobile?PHONE:PC;
+    }
+    void adjust(int i,int x,int dir){
+        int n=order[i],a=low[n],z=high[n];
+        int u=dir==0?a+step[n]*round((z-a)*(x-116-600*(i/5))/(443f*step[n])):values[n]+step[n]*dir;
+        values[n]=max(a,min(z,u));
+    }
+    void tuning(String input){
+        box(0,0,1280,720,0,BG);header(false,input);
+        t("Flight tuning",45,133,33,WHITE);
+        button("Defaults",851,106,180,55,false);button("Done",1044,106,183,55,true);
+        for(int i=0;i<10;i++){
+            int x=45+600*(i/5),y=195+87*(i%5),n=order[i],v=values[n];
+            box(x,y,582,78,7,SURFACE);
+            t(SETTINGS[i],x+23,y+23,18,WHITE);
+            String val=i==0?new String[]{"Eco","Medium","High"}[v]:i==1||i==7?v+"%":i==2?v/10f+" m/s":i==9?v/10f+" N":i==8?v+" g":v+(i==6?"°/s":"°");
+            center(val,x+505,y+23,18,ACCENT);
+            int u=round(443f*(v-low[n])/(high[n]-low[n]));
+            box(x+71,y+53,443,4,2,EDGE);box(x+71,y+53,u,4,2,ACCENT);box(x+62+u,y+46,18,18,9,WHITE);
+            center("−",x+30,y+53,25,GRAY);center("+",x+551,y+53,25,GRAY);
+        }
+        note("High adds real-time reflections. Set wind to zero for calm air in any weather.",46,665,17,GRAY);
+        t("Custom aircraft use Workshop settings",880,665,16,GRAY);
+    }
+    int tuningClick(int x,int y){
+        if(over(851,102,180,63))return DEFAULTS;
+        if(over(1044,102,183,63))return HOME;
+        for(int i=0;i<10;i++){
+            int a=45+600*(i/5);
+            if(over(a,195+87*(i%5),582,78)){
+                int dir=x<a+59?-1:x>a+525?1:0;
+                if(dir==0)drag=100+i;
+                adjust(i,x,dir);return TUNED;
+            }
+        }
+        return -1;
+    }
+    static final String[] MODES={"Mode 1","Mode 2","Mode 3","Mode 4"};
+    static final String[] keyLabels={"Throttle up","Throttle down","Yaw left","Yaw right","Pitch forward","Pitch back","Roll left","Roll right","Camera","Weather","Reset flight","Arm","Show HUD","Flight mode","Tilt up","Tilt down"};
+    int listen=-1;
+    String keyLabel(int v){
+        switch(v){
+            case 262:return "Right";case 263:return "Left";case 264:return "Down";case 265:return "Up";
+            case 266:return "PgUp";case 267:return "PgDn";default:return Character.toString((char)v);
+        }
+    }
+    void layout(String input){
+        box(0,0,1280,720,0,BG);header(false,input);
+        t(mobile?"Touch layout":"Keyboard bindings",43,130,33,WHITE);
+        button("Reset",857,105,171,55,false);button("Done",1043,105,187,55,true);
+        if(mobile){
+            for(int i=0;i<4;i++){
+                int x=45+300*i;
+                box(x,190,285,243,8,i==s.layout?ACCENT:TILE);
+                int c=i==s.layout?DARK:WHITE;
+                center(MODES[i],x+142,229,24,c);
+                for(int j=0;j<2;j++){
+                    int a=x+76+132*j;
+                    center(Session.CHANNEL[Session.LAYOUT[i][j*2]],a,284,16,c);
+                    g.line(a-24,330,a+24,330,2,c);g.line(a,306,a,354,2,c);
+                    box(a-7,323,14,14,7,c);
+                    center(Session.CHANNEL[Session.LAYOUT[i][j*2+1]],a,379,16,c);
+                }
+            }
+            for(int i=0;i<2;i++){
+                int y=473+82*i;
+                t(i==0?"Stick travel":"Pad opacity",52,y+30,20,WHITE);
+                for(int j=0;j<3;j++)button(i==0?new String[]{"Short","Standard","Long"}[j]:new String[]{"Low","Standard","High"}[j],343+j*300,y,286,60,(i==0?s.reach:s.opacity)==j);
+            }
+            note("Each diagram shows the vertical control above the stick and the horizontal control below it.",47,666,17,GRAY);
+        }else{
+            for(int i=0;i<16;i++){
+                int x=45+600*(i/8),y=187+56*(i%8);
+                box(x,y,582,51,6,SURFACE);t(keyLabels[i],x+24,y+25,18,WHITE);
+                button(listen==i?"Press a key":keyLabel(s.keys[i]),x+380,y+3,196,45,listen==i);
+            }
+            note("Select a binding and press A–Z, 0–9, an arrow or Page Up / Down. A key already in use swaps assignments.",45,668,17,GRAY);
+        }
+    }
+    int layoutClick(int x,int y){
+        listen=-1;
+        if(over(1043,102,187,63)){section=2;return 15;}
+        if(over(857,102,171,63)){s.resetLayout();return PROFILE;}
+        if(mobile){
+            if(over(45,190,1185,243))s.layout=(x-45)/300;
+            if(over(343,473,890,60))s.reach=(x-343)/300;
+            if(over(343,555,890,60))s.opacity=(x-343)/300;
+            return PROFILE;
+        }
+        if(over(45,187,1182,448))listen=(x-45)/600*8+(y-187)/56;
+        return 15;
     }
     void editor(Draw draw,String input){
         g=draw;box(0,0,1280,720,0,BG);header(true,input);
-        box(47,109,532,560,19,SURFACE);
-        center("CUSTOM   /   0"+(b.type+1)+"  OF  04",313,150,14,ACCENT);
+        box(47,109,532,560,9,SURFACE);
+        center("AIRFRAME     /     0"+(b.type+1)+"   OF   04",313,150,14,ACCENT);
         center(Dynamics.Build.names[b.type],313,202,40,WHITE);
         for(int i=0;i<2;i++){
             int x=67+436*i;
             box(x,171,54,57,10,over(x,171,54,57)?EDGE:TILE);chevron(x+27,200,2*i-1,WHITE);
         }
-        dial(313,371,122);
-        g.image(art(3),64,231,498,282);
+        for(int i=0;i<4;i++)box(184+66*i,497,58,3,1,b.type==i?ACCENT:EDGE);
+        g.image(art(3),64,221,498,282);
         t("PAINT",77,538,14,GRAY);
         for(int i=0;i<6;i++){
             int x=180+i*62;
@@ -179,14 +379,46 @@ final class Hangar {
     }
     int input(int x,int y,boolean editing,boolean move){
         px=x;py=y;
-        if(move){if(drag<0)return -1;slide(x);return 14;}
-        drag=-1;
-        if(over(289,0,710,82))return new int[]{HOME,EDIT,CONTROLS,mobile?SWITCH:OPTIONS,mobile?OPTIONS:QUIT}[(x-289)/142];
+        if(move){if(drag<0)return -1;if(drag>=100){adjust(drag-100,x,0);return TUNED;}if(drag>=50){curveSlide(x);return PROFILE;}slide(x);return 14;}
+        drag=-1;listen=-1;
+        if(over(261,0,798,78))return new int[]{HOME,PLACES,EDIT,INPUTS,OPTIONS,mobile?SWITCH:QUIT}[(x-261)/133];
         if(!editing){
-            if(over(52,445,1188,116))return (x-52)/297;
-            if(over(844,606,384,100))return START;
-            if(over(579,605,158,100))return x<661?PREV:NEXT;
-            if(lastMode==3&&over(365,325,144,55))return EDIT;
+            if(section==3)return tuningClick(x,y);
+            if(section==4)return layoutClick(x,y);
+            if(section==1){
+                if(over(39,174,645,474)){site=(x-39)/329+2*((y-174)/248);return 15;}
+                if(over(740,192,469,180)){climate=(x-740)/239+2*((y-192)/62);return 15;}
+                if(over(741,597,469,64)){s.seed=draft;s.weather=climate;return APPLY;}
+                if(Atlas.nativeMaps){
+                    if(over(949,382,125,56))draft=0;
+                    if(over(1084,382,125,56))draft=Atlas.randomSeed(draft);
+                    if(over(742,448,468,126)){
+                        int place=(int)pow(10,5-(x-742)/79),n=draft/place%10;
+                        draft+=(((n+(y<511?1:9))%10)-n)*place;
+                    }
+                }
+                return 15;
+            }
+            if(section==2){
+                int[] v=s.curves[s.pilot][axis];
+                if(over(673,99,567,64)){s.pilot=(x-673)/189;return PROFILE;}
+                if(over(46,175,1196,69)){axis=(x-46)/299;return 15;}
+                if(over(656,531,276,61)){v[3]=1-v[3];return PROFILE;}
+                if(over(945,531,285,61)){s.reset(axis);return PROFILE;}
+                if(over(46,619,199,67)){section=4;return 15;}
+                if(over(656,619,276,67))return CONTROLS;
+                if(over(945,619,285,67))return HOME;
+                for(int j=0;j<3;j++)if(over(634,301+j*82,610,51)){
+                    if(x<684||x>1189)v[j]=max(Session.MIN[j],min(Session.MAX[j],v[j]+(x<684?-1:1)));
+                    else {drag=50+j;curveSlide(x);}
+                    return PROFILE;
+                }
+                return -1;
+            }
+            if(over(878,369,375,220))return (y-369)/55;
+            if(over(878,610,375,75))return START;
+            if(over(678,613,128,65))return x<742?PREV:NEXT;
+            if(over(38,110,224,50)||over(41,612,190,67))return PLACES;
             return -1;
         }
         if(over(619,104,612,68)){tab=(x-619)/204;return 15;}

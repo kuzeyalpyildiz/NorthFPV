@@ -1,4 +1,4 @@
-NORTH FPV 2.0   /   LINUX x86-64
+NORTH FPV 3.0   /   LINUX x86-64
 
 Run northfpv from your application menu or terminal. The AppImage includes
 Java 21. If FUSE is unavailable, launch with --appimage-extract-and-run.
@@ -7,9 +7,9 @@ System packages and the portable archive use Java 17 or newer.
 
 Use an OpenGL 3.3 driver, fontconfig and an X11 or XWayland session.
 Pair the TX12 as a BLE joystick or use a USB data cable in joystick mode.
-Open Controls, check the device name and calibrate. Linux device numbering
+Read Guide.txt for new features. Open Controls > Radio & switches, check the device name and calibrate. Linux device numbering
 may differ from Android. See TX12.txt, Rocket-350.txt and Custom.txt.
-Keyboard
+Keyboard defaults    V cycles weather
  W / S        Raise / lower throttle. Hold left Shift for fine adjustments.
               In Hover, release both to hold altitude.
  A / D        Yaw

@@ -15,7 +15,7 @@ import static java.lang.Math.*;
 /** Camera-relative world with a bounded GPU cache. Simulation position never wraps. */
 final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     static final class Lens {
-        int id,quality=1;
+        int id,quality=1,seed,weather;
         double x,y,z,seconds,fov;
         final double[] r=new double[9];
         boolean show,display;
@@ -49,7 +49,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             cx=.36*r[0]-.87*r[2];cy=.36*r[3]-.87*r[5];cz=.36*r[6]-.87*r[8];
         }
         void copy(Lens from){
-            kind=from.kind;span=from.span;prop=from.prop;show=from.show;display=from.display;paint=from.paint;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
+            seed=from.seed;weather=from.weather;kind=from.kind;span=from.span;prop=from.prop;show=from.show;display=from.display;paint=from.paint;phase=from.phase;cx=from.cx;cy=from.cy;cz=from.cz;
             if(show)System.arraycopy(from.aircraft,0,aircraft,0,9);
             x=from.x;y=from.y;z=from.z;seconds=from.seconds;id=from.id;quality=from.quality;fov=from.fov;
             System.arraycopy(from.r,0,r,0,9);
@@ -68,7 +68,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         void preview(int region){
             show=display=false;id=region;fov=89;seconds=3;
             if(id==0){x=-13;y=23;z=63;aim(-.05,-.19);}
-            if(id==1){x=-8;y=90;z=91;aim(.14,-.21);}
+            if(id==1){x=14;y=98;z=36;aim(.01,-.42);}
             if(id==2){x=-8;y=35;z=82;aim(-.20,-.12);}
             if(id==3){x=-12;y=88;z=17;aim(-.15,-.32);}
         }
@@ -107,11 +107,12 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     private Atlas atlas;
     private final Map<Long,Tile> loaded=new HashMap<>();
     private static final String[] NAMES={"day","aerial_grass_rock","aerial_rocks_02","asphalt_02","cracked_concrete_wall","rock_ground_02","clear","gold"};
-    private static final String[] SLOTS={"sky","grass","rocks","asphalt","concrete","gravel","shade"};
+    private static final String[] SLOTS={"sky","grass","rocks","asphalt","concrete","gravel","shade","mirrorView"};
     private float offset,end;
     private final float[][] haze={{.77f,.84f,.9f},{.91f,.846f,.77f},{.96f,.79f,.63f},{.77f,.83f,.88f}};
     volatile String error="";
-    volatile int ready=-1;
+    volatile int ready=-1,readySeed=-1;int lastWeather=-1;
+    boolean loaded(int region,int seed){return ready==region&&readySeed==seed;}
     private static final class Tile {
         int x,z,lod,vbo,count;
         Tile(int i,int j,int n){x=i;z=j;lod=n;}
@@ -186,7 +187,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             air=program("sky.vert","sky.frag");ground=program("terrain.vert","terrain.frag");depth=program("terrain.vert","depth.frag");
             glGenTextures(textures.length,textures,0);
             for(int i=0;i<8;i++)loadTexture(i);
-            shadowBuffer();glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);
+            shadowBuffer();mirrorBuffer();glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);
             glClearColor(.12f,.18f,.24f,1);
             Log.i("NorthFPV","GL initialized. Shadow map "+canShadow);
         }catch(RuntimeException ex){error="Graphics setup failed";Log.e("NorthFPV",error,ex);}
@@ -195,11 +196,14 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
     private void remove(Tile t){tmp[0]=t.vbo;glDeleteBuffers(1,tmp,0);}
     private void clearWorld(){
         for(Tile t:loaded.values())remove(t);
-        loaded.clear();atlas=new Atlas(cam.id);changed=true;ready=-1;
-        double az=toRadians(cam.id==2?42:cam.id==1?-52:46);
-        double el=toRadians(cam.id==2?12:cam.id==1?28:48);
+        loaded.clear();atlas=new Atlas(cam.id,cam.seed);changed=true;ready=-1;readySeed=-1;lastWeather=-1;
+    }
+    private void skyLight(){
+        changed=true;lastWeather=cam.weather;
+        double az=toRadians(cam.weather==1?25:cam.id==2?42:cam.id==1?-52:46);
+        double el=toRadians(cam.weather==1?8:cam.id==2?12:cam.id==1?28:48);
         sun[0]=(float)(sin(az)*cos(el));sun[1]=(float)sin(el);sun[2]=(float)(-cos(az)*cos(el));
-        offset=(float)((cam.id==2?.6128:cam.id==1?.5996:.5947)-az/(2*PI));
+        offset=(float)((cam.weather==1?.6128:cam.id==2?.6128:cam.id==1?.5996:.5947)-az/(2*PI));
     }
     private void populate(int i,int j,int lod,Tile t){
         mesh.clear();new Scenery(atlas,i,j,mesh,null,lod).build();
@@ -233,7 +237,7 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         for(int i=0;i<4;i++)glEnableVertexAttribArray(i);
         for(Tile t:loaded.values()){
             float x=(float)(t.x*192.-cam.x),z=(float)(t.z*192.-cam.z);
-            if(shadowPass){
+            if(program==mirror){if(x*x+z*z>670*670)continue;}else if(shadowPass){
                 if(abs(x)>310||abs(z)>310)continue;
             }else{
                 if(x*x+z*z>(end+140)*(end+140))continue;
@@ -276,6 +280,52 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         for(int i=0;i<4;i++)glDisableVertexAttribArray(i);
         glUniform1i(loc(ground,"vehicle"),0);
     }
+    // A small offscreen reflection pass. Mirror the world around the sea or
+    // wet road plane, then sample it in the main pass at displaced coordinates.
+    int mirror,mirrorFbo,mirrorDepth,mirrorTexture;
+    boolean canReflect;
+    final float[] reflected=new float[16];
+    void mirrorBuffer(){
+        mirror=program("terrain.vert","reflect.frag");
+        glGenTextures(1,tmp,0);mirrorTexture=tmp[0];
+        glBindTexture(GL_TEXTURE_2D,mirrorTexture);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,640,360,0,GL_RGBA,GL_UNSIGNED_BYTE,null);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glGenRenderbuffers(1,tmp,0);mirrorDepth=tmp[0];
+        glBindRenderbuffer(GL_RENDERBUFFER,mirrorDepth);
+        glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,640,360);
+        glGenFramebuffers(1,tmp,0);mirrorFbo=tmp[0];
+        glBindFramebuffer(GL_FRAMEBUFFER,mirrorFbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,mirrorTexture,0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,mirrorDepth);
+        canReflect=glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE;
+        glBindFramebuffer(GL_FRAMEBUFFER,0);
+    }
+    void reflect(){
+        boolean road=cam.weather==4&&(cam.id==3||cam.id==0);
+        boolean enabled=canReflect&&cam.quality==2&&cam.y<350&&(cam.id!=3||road);
+        float plane=road?0:-3;
+        glActiveTexture(GL_TEXTURE0+7);
+        if(enabled){
+            glBindTexture(GL_TEXTURE_2D,0);
+            glBindFramebuffer(GL_FRAMEBUFFER,mirrorFbo);glViewport(0,0,640,360);
+            glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            System.arraycopy(vp,0,reflected,0,16);
+            for(int j=0;j<4;j++){
+                reflected[12+j]+=2*(float)(plane-cam.y)*vp[4+j];reflected[4+j]=-vp[4+j];
+            }
+            common(mirror);glUniform1f(loc(mirror,"plane"),plane);
+            draw(mirror,reflected,false);
+            glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,width,height);
+            glClearColor(.12f,.18f,.24f,1);
+        }
+        glBindTexture(GL_TEXTURE_2D,mirrorTexture);
+        glUseProgram(ground);
+        glUniform1i(loc(ground,"reflectionMode"),enabled?(road?2:1):0);
+    }
     private void lighting(){
         if(abs(cam.x-sx)>24||abs(cam.y-sy)>24||abs(cam.z-sz)>24){changed=true;sx=cam.x;sy=cam.y;sz=cam.z;}
         float dx=(float)(sx-cam.x),dy=(float)(sy-cam.y),dz=(float)(sz-cam.z);
@@ -291,16 +341,20 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
         glUniform3fv(loc(p,"haze"),1,haze[cam.id],0);
         glUniform1f(loc(p,"offset"),offset);glUniform1i(loc(p,"region"),cam.id);
         glUniform1f(loc(p,"fogEnd"),end);
+        glUniform1i(loc(p,"weather"),cam.weather);glUniform1i(loc(p,"quality"),cam.quality);
+        glUniform1f(loc(p,"seconds"),(float)(cam.seconds%2400));
+        glUniform2f(loc(p,"screenSize"),width,height);
         glUniform3f(loc(p,"eye"),(float)Atlas.mod(cam.x,36864),(float)cam.y,(float)Atlas.mod(cam.z,36864));
     }
     @Override public void onDrawFrame(GL10 gl){
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         if(!error.isEmpty())return;
         synchronized(current){cam.copy(current);}
-        if(atlas==null||cam.id!=atlas.id)clearWorld();
+        if(atlas==null||cam.id!=atlas.id||cam.seed!=atlas.seed)clearWorld();
+        if(lastWeather!=cam.weather)skyLight();
         radius=cam.quality==0?4:cam.quality==2?8:6;end=radius*192-64;
         boolean more=stream();
-        int slot=cam.id==2?7:cam.id==1?6:0;
+        int slot=cam.weather==1?7:cam.id==2?7:cam.id==1?6:0;
         for(int i=0;i<7;i++){glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,textures[i==0?slot:i==6?8:i]);}
         boolean shadows=cam.quality>0&&canShadow&&cam.y<470;
         if(shadows)lighting();
@@ -312,12 +366,13 @@ final class Landscape extends GLSurfaceView implements GLSurfaceView.Renderer {
             view[4*i+j]=(float)cam.r[i*3+j];basis[3*i+j]=(float)cam.r[j*3+i];
         }
         Matrix.multiplyMM(vp,0,proj,0,view,0);
+        reflect();
         common(ground);glUniform1f(loc(ground,"seconds"),(float)(cam.seconds%2400));
         glUniform1i(loc(ground,"shadows"),shadows?1:0);glUniformMatrix4fv(loc(ground,"light"),1,false,light,0);
         draw(ground,vp,false);aircraft();
         common(air);glUniform2f(loc(air,"extent"),tx,ty);glUniformMatrix3fv(loc(air,"basis"),1,false,basis,0);
         glDrawArrays(GL_TRIANGLES,0,3);
-        if(ready!=cam.id&&loaded.size()>=9){ready=cam.id;Log.i("NorthFPV","Map ready "+atlas.id+" GL "+glGetError());}
+        if(ready!=cam.id&&loaded.size()>=9){readySeed=cam.seed;ready=cam.id;Log.i("NorthFPV","Map ready "+atlas.id+" GL "+glGetError());}
         if(more)requestRender();
     }
 }

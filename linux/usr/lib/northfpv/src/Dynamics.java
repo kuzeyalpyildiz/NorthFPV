@@ -24,6 +24,11 @@ final class Dynamics {
     double mass=.68, maxNewtons=40.8, rate=640, expo=.53, tilt=15, gimbal=-12, fov=112, wind=1.5;
     double camPitch,translational,axialFlow;
     int volume=22;
+    int weather;
+    double breeze(){
+        double gust=.62*sin(time*.49+x*.013)+.38*sin(time*1.93-z*.046);
+        return wind*(weather==4?1.65+.48*gust:weather==5?1.18+.35*gust:weather==3?1.23+.19*gust:weather==2?.45:1.0);
+    }
     Dynamics(Surface s){surface=s;}
     static double limit(double v,double min,double max){return max(min,min(max,v));}
     static double cap(double v,double n){return limit(v,-n,n);}
@@ -97,6 +102,7 @@ final class Dynamics {
         double areaScale=pow(span/(hover?.335:.225),1.75)*(gear==null?1:gear[18]*.01);
         // A light, spatially varying wind field. Zero wind is fully calm.
         double phase=time*.75+.021*x-.013*z;
+        double wind=breeze();
         windX=wind*(.79+.16*sin(phase)+.075*sin(time*2.02+.03*z));
         windZ=wind*(.27*cos(phase*.81)+.09*sin(time*1.84));
         double windY=wind*.047*sin(.061*x+.087*z+time*1.75)*min(1,alt/3);
@@ -323,6 +329,7 @@ final class Dynamics {
     void chaseStep(double throttle,double yaw,double pitch,double roll){
         final double dt=DT;
         double floor=surface.support(x,y,z);
+        double wind=breeze();
         windX=wind*(.72+.2*sin(.6*time+.019*x));
         windZ=wind*.26*cos(.75*time-.013*z);
         double s=sin(heading),c=cos(heading);

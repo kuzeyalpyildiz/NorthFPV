@@ -15,7 +15,7 @@ final class Scenery {
     int seed;
     Scenery(Atlas a,int i,int j,Mesh m,ArrayList<Atlas.Body> hits,int lod){
         this.a=a;this.i=i;this.j=j;this.m=m;this.hits=hits;this.lod=lod;ox=i*(double)SIDE;oz=j*(double)SIDE;
-        seed=hash(i+913,j+47);
+        seed=a.tile(i+913,j+47);
     }
     double next(){seed=seed*1664525+1013904223;return (seed>>>1)/2147483648.;}
     double h(double x,double z){return a.terrain(x+ox,z+oz);}
@@ -84,7 +84,13 @@ final class Scenery {
         if(m==null)return;
         int mat=pine?8:11,c=pine?(size>13?0x2b533c:0x375a35):(size>8?0x62772d:0x405b28);
         if(lod==0)m.prism(x,y-.3,z,size*.03,size*.018,size*.48,5,0x66523a,0,0);
-        double d=r*1.38;
+        // Vary canopy silhouette, with additional crossed planes only in the near ring.
+        double d=r*(1.12+.29*a.vary((int)(ox+x),(int)(oz+z)));
+        if(lod==0){
+            double q=.69*d;
+            m.quad(c,mat,x-q,y-.29,z+q,2*q,0,-2*q,0,size*.96,0);
+            m.quad(c,mat,x-q,y-.29,z-q,2*q,0,2*q,0,size*.98,0);
+        }
         m.quad(c,mat,x-d,y-.3,z,2*d,0,0,0,size,0);
         m.quad(c,mat,x,y-.3,z+d,0,0,-2*d,0,size,0);
     }
@@ -149,7 +155,7 @@ final class Scenery {
             double gx=ox+x,gz=oz+z;
             if(abs(gx)<55&&abs(gz+45)<151||abs(gz+169)<9&&gx> -96&&gx<485)continue;
             double y=h(x,z);
-            if(y<-.7||y>193||noise(gx/93,gz/87)<.24)continue;
+            if(y<-.7||y>193||a.field(gx/93,gz/87)<.24)continue;
             if(lod==2&&p%4!=0)continue;
             tree(x,y,z,size,true);
         }
@@ -240,8 +246,8 @@ final class Scenery {
                 if(h(x,z)<-.1||h(x,z+7)<-.1||h(x,z-7)<-.1)continue;
                 if(lod==0){
                     for(int k=-1;k<=1;k++)for(int p=0;p<stack;p++)
-                        container(x+k*2.59,p*2.66,z,CONTAINERS[(int)(rand(i*43+x+k,j*32+z+p)*6)]);
-                }else if(stack>0)solid(x,1.33*stack,z,7.7,stack*2.66,12,CONTAINERS[(int)(rand(i*43+x,j*32+z)*6)],6);
+                        container(x+k*2.59,p*2.66,z,CONTAINERS[(int)(a.vary(i*43+x+k,j*32+z+p)*6)]);
+                }else if(stack>0)solid(x,1.33*stack,z,7.7,stack*2.66,12,CONTAINERS[(int)(a.vary(i*43+x,j*32+z)*6)],6);
             }
         }
         for(int p=-84;p<96;p+=12)if(h(0,p)>-.1)paint(0,.028,p,.26,4,WHITE,0);
@@ -272,20 +278,20 @@ final class Scenery {
         }
         for(int s=-1;s<=1;s+=2)for(int t=-1;t<=1;t+=2){
             double px=s*54,pz=t*54;
-            double level=noise((ox+px)/510+7,(oz+pz)/480);
+            double level=a.field((ox+px)/510+7,(oz+pz)/480);
             int floors=4+(int)(next()*next()*35+level*12);
-            if(i==0&&j==0&&t<0)floors=s<0?24:35;
+            if(a.seed==0&&i==0&&j==0&&t<0)floors=s<0?24:35;
             double height=floors*3.35,w=30+next()*25,l=27+next()*29;
             int col=GLASS[(int)(next()*5)];
             // Plazas and occasional park blocks break up the street grid.
             paint(px,.043,pz,85,85,0x989995,10);
-            boolean park=(i!=0||j!=0)&&rand(2*i+s,3*j+t)<.15;
+            boolean park=(i!=0||j!=0)&&a.vary(2*i+s,3*j+t)<.15;
             if(park){
                 paint(px,.06,pz,70,70,0x5d7e3a,1);
                 paint(px,.071,pz,6,70,0xcebd9d,10);paint(px,.072,pz,70,6,0xcebd9d,10);
                 for(int n=0;n<26;n++){
-                    double ax=rand(i*191+n,j)*60-30,az=rand(i,j*181+n)*60-30;
-                    if(abs(ax)>5&&abs(az)>5)tree(px+ax,0,pz+az,9+rand(n,j)*8,false);
+                    double ax=a.vary(i*191+n,j)*60-30,az=a.vary(i,j*181+n)*60-30;
+                    if(abs(ax)>5&&abs(az)>5)tree(px+ax,0,pz+az,9+a.vary(n,j)*8,false);
                 }
                 continue;
             }
@@ -303,11 +309,18 @@ final class Scenery {
                 }
             }
             if(lod==0){
+                // Roof parapets, air intake slats and lobby awnings.
+                for(int side=-1;side<=1;side+=2){
+                    trim(px,height+9,pz+side*l*.492,w,.74,.21,STEEL);
+                    trim(px+side*w*.492,height+9,pz,.21,.74,l,STEEL);
+                    trim(px,3.8,pz+side*33.8,18,.25,2.2,BLACK);
+                    for(int band=1;band<=3;band++)trim(px+side*w*.253,height+9.3+band,pz,.12,.29,l*.46,BLACK);
+                }
                 for(int n=0;n<5;n++){
                     double q=t*(24+n*14);
-                    tree(15.6*s,0,q,7+rand(n+i,j)*2,false);
-                    if(rand(n*i+17,j+n)>.4){
-                        int paint=CONTAINERS[(int)(rand(i+n*t,j*9+s)*6)];
+                    tree(15.6*s,0,q,7+a.vary(n+i,j)*2,false);
+                    if(a.vary(n*i+17,j+n)>.4){
+                        int paint=CONTAINERS[(int)(a.vary(i+n*t,j*9+s)*6)];
                         solid(s*8.7,.68,q,2.13,.95,4.8,paint,0);
                         trim(s*8.7,1.75,q,1.89,.08,2.68,paint);
                         for(int edge=-1;edge<=1;edge+=2){

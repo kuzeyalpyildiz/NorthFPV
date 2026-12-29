@@ -86,7 +86,7 @@ final class Pad {
             for(int i=0;i<4;i++){
                 int id=map[i];float c=center[id],d=bank.values[id]-c,a=hi[i]-c,b=lo[i]-c;
                 float u=max(-1,min(1,d*a>=0?d/a:-d/b));
-                sticks[i]=i==0?(u+1)*.5f:abs(u)<.035?0:u;
+                sticks[i]=i==0?(u+1)*.5f:u;
             }
         }
         if(flying&&active)bank.update(System.nanoTime()/1000000,sink);else bank.rebase();

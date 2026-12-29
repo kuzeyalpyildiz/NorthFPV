@@ -28,7 +28,7 @@ final class Screen implements Hangar.Draw {
         g.drawImage(src,x,y,w,h,null);
     }
 
-    static final int LIME=0xffc5ff49,WHITE=0xfff4f8fa,INK=0xff0a0f16,CARD=0xf21b2734,DIM=0xffb4cad9;
+    static final int LIME=0xffff734b,WHITE=0xfff4f8fa,INK=0xff0e1013,CARD=0xf2262b31,DIM=0xffbac1cb;
     static final int W=1280,H=720;
     final BufferedImage img=new BufferedImage(W,H,BufferedImage.TYPE_INT_ARGB);
     final Graphics2D g=img.createGraphics();
@@ -77,7 +77,7 @@ final class Screen implements Hangar.Draw {
     }
     void btn(String s,int x,int y,int w,int h,boolean selected,Runnable fn){
         Rectangle r=new Rectangle(x,y,w,h);
-        rect(x,y,w,h,selected?LIME:r.contains(mx,my)?0xff3a5262:CARD);
+        rect(x,y,w,h,selected?LIME:r.contains(mx,my)?0xff39434d:CARD);
         Font font=bold.deriveFont(17f);int size=Math.min(19,Math.max(11,(w-16)*17/Math.max(1,g.getFontMetrics(font).stringWidth(s))));
         int len=g.getFontMetrics(bold.deriveFont((float)size)).stringWidth(s);
         text(s,x+(w-len)/2,y+h/2+size/3,size,selected?INK:WHITE);

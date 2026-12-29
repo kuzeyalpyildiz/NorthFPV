@@ -1,9 +1,9 @@
-NORTH FPV 2.0    /    WINDOWS 10 & 11 x64
+NORTH FPV 3.0    /    WINDOWS 10 & 11 x64
 
 1   Extract the whole ZIP into a normal folder.
 2   Open NorthFPV.exe in that folder. The included Windows runtime stays
     beside the launcher. There is no installer or network requirement.
-3   Click Controls for TX12 calibration or use the keyboard. See TX12.txt.
+3   Read Guide.txt for new features. Select Controls > Radio & switches for TX12 calibration or use the keyboard. See TX12.txt.
 4   Select FPV Acro, Rocket 350, Custom or Hover, pick one of the four landscapes and start.
 
 For Custom, see Custom.txt. Select Use this drone after editing, then Start flight.
@@ -13,7 +13,7 @@ The new launcher is unsigned. This package includes the desktop source code.
 If the launcher reports an error, inspect the log path it displays.
 The console alternative is Start-console.cmd in the same folder.
 
-Keyboard
+Keyboard defaults    V cycles weather
  W / S        Raise / lower throttle. Hold left Shift for fine adjustments.
               In Hover, release both to hold altitude.
  A / D        Yaw
