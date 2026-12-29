@@ -1,4 +1,4 @@
-NORTH FPV 3.0   /   NAMED LIVE INPUT
+NORTH FPV 3.1   /   NAMED LIVE INPUT
 
 Open Switches > Live input. Each physical TX12 control has a separate tile.
 Last change identifies the control that just moved. Saved mappings take

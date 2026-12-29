@@ -33,9 +33,9 @@ final class Hangar {
     }
     final Session s=new Session();
     static final int PLACES=20,INPUTS=21,APPLY=22,PROFILE=23;
-    int section,axis,draft,site,climate;
+    int section,axis,draft,site,climate,activeRegion;
     float[] raw;
-    boolean hovering,radio;
+    boolean hovering,radio;int launch;
     void begin(int region){
         draft=s.seed;site=region;climate=s.weather;
     }
@@ -80,7 +80,7 @@ final class Hangar {
     String art(int mode){return "d"+frame(mode)+(mode==3?b.v[10]:mode==0?5:mode==1?4:0);}
     String modeName(int mode){return new String[]{"FPV Acro","Hover","Rocket 350","Custom"}[mode];}
     void home(Draw draw,int mode,int region,String input,int mass,int angle,int gimbal){
-        g=draw;lastMode=mode;
+        g=draw;lastMode=mode;if(activeRegion!=region)launch=0;activeRegion=region;
         if(section==3){tuning(input);return;}
         if(section==4){layout(input);return;}
         if(section==1){places(input);return;}
@@ -92,12 +92,21 @@ final class Hangar {
         weatherIcon(s.weather,67,135,WHITE);
         t(Session.SKY[s.weather],95,135,17,WHITE);chevron(240,135,1,GRAY);
         box(708,110,106,50,7,0xdf11151a);
-        center("0"+(region+1)+"  /  04",761,135,16,WHITE);
+        center("0"+(region+1)+"  /  08",761,135,16,WHITE);
+        if(region>=4){
+            box(35,431,775,47,7,0xd3101418);
+            box(49,445,4,19,1,ACCENT);
+            t(Freestyle.LINE[region-4][launch],67,454,18,WHITE);
+            box(273,110,164,50,7,0xdf11151a);
+            center("SEED   "+code(s.seed),355,135,15,WHITE);
+            String[] pads={"Ground",Freestyle.HIGH[region-4],"Precision"};
+            for(int j=0;j<3;j++)button(pads[j],245+140*j,615,132,61,j==launch);
+        }
         box(43,500,28,4,0,ACCENT);
         t(Atlas.TAGS[region].toUpperCase(java.util.Locale.ROOT),85,502,15,WHITE);
         t(Atlas.NAMES[region],38,555,53,WHITE);
         button("Change world",41,615,190,61,false);
-        t("SEED   "+code(s.seed),254,645,16,WHITE);
+        if(region<4)t("SEED   "+code(s.seed),254,645,16,WHITE);
         for(int j=0;j<2;j++){
             int x=678+68*j;
             box(x,615,60,61,7,over(x,615,60,61)?EDGE:TILE);chevron(x+30,645,j*2-1,WHITE);
@@ -122,15 +131,19 @@ final class Hangar {
     }
     void places(String input){
         box(0,0,1280,720,0,BG);header(false,input);
-        t("Choose a region",41,129,32,WHITE);
+        int offset=site<4?0:4;
+        button("Open world",40,101,309,58,offset==0);
+        button("Freestyle",369,101,312,58,offset==4);
         for(int i=0;i<4;i++){
             int x=42+(i%2)*329,y=177+(i/2)*248;
-            boolean on=i==site;
+            boolean on=i+offset==site;
             box(x-3,y-3,316,226,5,on?ACCENT:over(x,y,310,220)?GRAY:TILE);
-            g.image("m"+i,x,y,310,174);box(x,y+174,310,46,0,on?ACCENT:TILE);
-            t(Atlas.NAMES[i],x+14,y+197,18,on?DARK:WHITE);
+            g.image("m"+(offset+i),x,y,310,174);box(x,y+174,310,46,0,on?ACCENT:TILE);
+            t(Atlas.NAMES[offset+i],x+14,y+197,18,on?DARK:WHITE);
             if(on)chevron(x+284,y+197,1,DARK);
         }
+        note(Atlas.TAGS[site],42,674,18,WHITE);
+        if(offset==4)t("3 LAUNCH POINTS",477,674,15,ACCENT);
         box(714,114,522,570,12,SURFACE);
         t("Conditions",741,155,24,WHITE);
         for(int i=0;i<6;i++){
@@ -201,12 +214,12 @@ final class Hangar {
     static final int TUNED=24,DEFAULTS=25;
     static final String[] SETTINGS={"Graphics","Motor sound","Base wind","Field of view","FPV angle","Hover gimbal","Acro rate","Acro expo","Quad mass","Peak thrust"};
     static final int[] PHONE={1,2,0,3,4,5,6,7,8,9},PC={8,9,0,1,2,3,4,5,6,7};
-    int[] values,low,high,step,order;
+    int[] values,low,upper,step,order;
     void setup(int[] v,int[] minval,int[] maxval,int[] inc){
-        values=v;low=minval;high=maxval;step=inc;order=mobile?PHONE:PC;
+        values=v;low=minval;upper=maxval;step=inc;order=mobile?PHONE:PC;
     }
     void adjust(int i,int x,int dir){
-        int n=order[i],a=low[n],z=high[n];
+        int n=order[i],a=low[n],z=upper[n];
         int u=dir==0?a+step[n]*round((z-a)*(x-116-600*(i/5))/(443f*step[n])):values[n]+step[n]*dir;
         values[n]=max(a,min(z,u));
     }
@@ -220,7 +233,7 @@ final class Hangar {
             t(SETTINGS[i],x+23,y+23,18,WHITE);
             String val=i==0?new String[]{"Eco","Medium","High"}[v]:i==1||i==7?v+"%":i==2?v/10f+" m/s":i==9?v/10f+" N":i==8?v+" g":v+(i==6?"°/s":"°");
             center(val,x+505,y+23,18,ACCENT);
-            int u=round(443f*(v-low[n])/(high[n]-low[n]));
+            int u=round(443f*(v-low[n])/(upper[n]-low[n]));
             box(x+71,y+53,443,4,2,EDGE);box(x+71,y+53,u,4,2,ACCENT);box(x+62+u,y+46,18,18,9,WHITE);
             center("−",x+30,y+53,25,GRAY);center("+",x+551,y+53,25,GRAY);
         }
@@ -351,9 +364,9 @@ final class Hangar {
         t(name,75,57,19,WHITE);
         int sec=(int)f.time;
         center(sec/60+":"+(sec%60<10?"0":"")+sec%60,253,57,18,GRAY);
-        double home=hypot(f.x,f.z);
+        double home=hypot(f.x-f.homeX,f.z-f.homeZ);
         box(c-99,28,198,59,13,0xcb0a1016);
-        double phi=atan2(-f.x,f.z)+f.heading();
+        double phi=atan2(f.homeX-f.x,f.z-f.homeZ)+f.heading();
         int x=c-67,y=57;
         if(home<2){box(x-7,y-7,14,14,7,ACCENT);box(x-3,y-3,6,6,3,BG);}
         else{
@@ -386,7 +399,9 @@ final class Hangar {
             if(section==3)return tuningClick(x,y);
             if(section==4)return layoutClick(x,y);
             if(section==1){
-                if(over(39,174,645,474)){site=(x-39)/329+2*((y-174)/248);return 15;}
+                if(over(40,98,309,65)){site%=4;return 15;}
+                if(over(369,98,312,65)){site=4+site%4;return 15;}
+                if(over(39,174,645,474)){site=4*(site/4)+(x-39)/329+2*((y-174)/248);return 15;}
                 if(over(740,192,469,180)){climate=(x-740)/239+2*((y-192)/62);return 15;}
                 if(over(741,597,469,64)){s.seed=draft;s.weather=climate;return APPLY;}
                 if(Atlas.nativeMaps){
@@ -415,10 +430,11 @@ final class Hangar {
                 }
                 return -1;
             }
+            if(activeRegion>=4&&over(245,614,412,64)){launch=(x-245)/140;return 15;}
             if(over(878,369,375,220))return (y-369)/55;
             if(over(878,610,375,75))return START;
             if(over(678,613,128,65))return x<742?PREV:NEXT;
-            if(over(38,110,224,50)||over(41,612,190,67))return PLACES;
+            if(over(38,110,activeRegion>=4?399:224,50)||over(41,612,190,67))return PLACES;
             return -1;
         }
         if(over(619,104,612,68)){tab=(x-619)/204;return 15;}

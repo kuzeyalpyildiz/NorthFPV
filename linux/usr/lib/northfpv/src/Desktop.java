@@ -34,7 +34,7 @@ public class Desktop {
         f.mass=data[6]*.001;f.maxNewtons=data[7]/10.;cam.quality=data[8];f.volume=data[9];
     }
     void menu(int n){
-        id=(n+4)%4;page=0;cam.preview(id);f=new Dynamics(new Atlas(id,s.seed));tune();paused=false;toast="";sound.mute();
+        id=Math.floorMod(n,Atlas.NAMES.length);page=0;cam.preview(id);f=new Dynamics(new Atlas(id,s.seed));tune();paused=false;toast="";sound.mute();
         prefs.putInt("map",id);
     }
     void choose(int mode){
@@ -49,6 +49,7 @@ public class Desktop {
         Arrays.fill(keys,0);keys[0]=hover?.5f:0;
         page=1;paused=false;toast="";last=System.nanoTime();
         f.reset(hover,pad.active&&bank.manualArm(),pad.active);
+        Freestyle.launch(f,id,hangar.launch);
         bank.rebase();prefs.putBoolean("hover",hover);
     }
     void message(String s){toast=s;until=System.nanoTime()+1800000000L;}
@@ -284,7 +285,32 @@ public class Desktop {
         ImageIO.write(image,"png",new File(System.getProperty("java.io.tmpdir"),file+".png"));
         if(glGetError()!=0)throw new Exception("OpenGL test failed");
     }
+    void freestyleTest()throws Exception{
+        hangar.section=0;hangar.launch=0;
+        choose(0);s.weather=0;data[8]=1;data[9]=0;
+        double[][] views={{1.5,4.6,-22,.08,.07},{-19,92,-38,.19,-1.02},{1.6,14,-37,.27,-.23},{.4,5,-15,.06,.04}};
+        for(int id=4;id<8;id++){
+            s.seed=392407;menu(id);
+            for(int j=0;j<65&&!world.loaded(id,s.seed);j++)frame();
+            if(!world.loaded(id,s.seed))throw new IllegalStateException("Missing map "+id);
+            for(int j=0;j<7;j++)frame();
+            screenshot("freestyle"+id);
+            world.render(cam,w[0],h[0]);screenshot("tech"+id);
+            double[] v=views[id-4];cam.x=v[0];cam.y=v[1];cam.z=v[2];cam.aim(v[3],v[4]);cam.fov=106;
+            world.render(cam,w[0],h[0]);screenshot("inside"+id);
+            for(int h=0;h<3;h++){
+                hangar.launch=h;choose(1);start();
+                for(int j=0;j<860;j++)f.step(.5,0,0,0);
+                if(!f.impact.isEmpty()||f.alt<1.6)throw new IllegalStateException("Spawn "+id+" / "+h+" "+f.impact);
+                frame();screenshot("start"+id+"-"+h);
+            }
+            hangar.launch=1;choose(0);menu(id);frame();screenshot("high"+id);hangar.launch=0;
+            System.out.println("PASS terrain, ground and high starts on "+Atlas.NAMES[id]);
+        }
+        hangar.begin(4);hangar.section=1;frame();screenshot("freestyleWorld");
+    }
     void test()throws Exception{
+        if(Boolean.getBoolean("north.technical")){freestyleTest();return;}
         s.seed=s.weather=hangar.section=0;data[9]=0;
         for(int i=0;i<4;i++){
             choose(0);menu(i);
@@ -328,7 +354,7 @@ public class Desktop {
         }
         hangar.section=1;hangar.begin(id);frame();screenshot("places3");
         hangar.section=4;frame();screenshot("keyboard3");hangar.section=2;hangar.axis=2;s.curves[0][2][1]=65;frame();screenshot("input3");
-        System.out.println("Desktop checks passed");
+        freestyleTest();System.out.println("Desktop checks passed");
     }
     void run(boolean test)throws Exception{
         GLFWErrorCallback.createPrint().set();if(!glfwInit())throw new IOException("GLFW startup failed");
@@ -336,7 +362,7 @@ public class Desktop {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
         int width=max(800,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.0",0,0);
+        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.1",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
         glfwSetWindowAspectRatio(win,16,9);glfwSetWindowSizeLimits(win,800,450,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());

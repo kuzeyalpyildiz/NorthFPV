@@ -1,8 +1,9 @@
-# North FPV 3.0
+# North FPV 3.1
 
-Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.0.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 2.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
+Free, offline flight on Android 8 or newer with OpenGL ES 3.0. Unzip the package and open **NorthFPV-3.1.apk** on the phone. This package uses the same application ID and signing certificate as North FPV 3.0. No timer, distance cutoff, altitude cutoff, ads, network access or in-app purchases. This is a simulator and cannot fly a real aircraft.
 
 ## Start a flight
+Open **World > Freestyle** for Foundry 09, Highline, Spiral Park and Floodgate. Select Ground, the elevated pad or Precision on the Fly screen. See Guide.txt for all twelve practice lines and suggested entries. **World > Open world** contains the four original regions.
 
 Select World to set the map, weather and six-digit seed. See Guide.txt for graphics and control profiles. Pick **FPV Acro**, **Rocket 350**, **Custom** or **Hover**, then **Start flight**. Pause opens the resume, reset and menu controls. A hard impact, hitting the water or a solid obstacle ends the current attempt.
 
@@ -27,7 +28,7 @@ These are fictional, procedurally generated landscapes. The simulator keeps near
 
 ## RadioMaster TX12
 
-See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Controls > Calibrate radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 2.0 profiles load automatically when the device identity matches. No firmware changes are included.
+See TX12.txt in the archive for the complete setup with SD on CH5. Pair the BLE joystick through Android or connect a USB joystick, move both sticks and calibrate in Controls > Calibrate radio. Open Switches and use Live input to see the actual signals. Capture each switch manually. S1 and S2 have independent endpoint learning, sensitivity and direction controls. The two-state option is for toggles that the radio reports as a single button. Existing 3.0 profiles load automatically when the device identity matches. No firmware changes are included.
 
 ## Model and scope
 

@@ -1,11 +1,11 @@
-NORTHFPV 3.0    /    WORKSHOP
+NORTHFPV 3.1    /    WORKSHOP
 
 Choose Custom or Workshop. Use the arrows beside the airframe name to
 switch designs. Tap a paint swatch. Drag any slider, tap its track, or
 use minus and plus to fine-tune it. Select Use this drone and Start flight.
 
 The app saves a separate build for each airframe on this device. Reset
-build restores the current airframe only. The first time you open 3.0, a
+build restores the current airframe only. The first time you open 3.1, a
 saved 1.5 Custom configuration is imported into the Rocket slot.
 
 FREESTYLE  /  5-inch manual quad

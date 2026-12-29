@@ -4,8 +4,8 @@ import java.util.*;
 
 /** Deterministic terrain. Ground queries use the same triangles as the near mesh. */
 final class Atlas implements Dynamics.Surface {
-    static final String[] NAMES={"Alpine Lake","Copper Narrows","Eastport","Glass District"};
-    static final String[] TAGS={"Mountain airstrip","River canyon","Container terminal","City towers"};
+    static final String[] NAMES={"Alpine Lake","Copper Narrows","Eastport","Glass District","Foundry 09","Highline","Spiral Park","Floodgate"};
+    static final String[] TAGS={"Mountain airstrip","River canyon","Container terminal","City towers","Steel mill   /   Truss gaps","Construction   /   Shaft dives","Parking decks   /   Helix","Spillway   /   Tunnel runs"};
     static final int SIDE=192,GAP=6,HALF=96;
     static final double SEA=-3;
     final int id;
@@ -47,7 +47,7 @@ final class Atlas implements Dynamics.Surface {
     static double mod(double x,double period){return x-period*floor(x/period);}
     static double river(double z){return 19+63*sin(.0051*z)+23*sin(z*.011)+13*(noise(.07*z,8)-.5);}
     double height(double x,double z){
-        if(id==3)return 0;
+        if(id>=3)return 0;
         if(seed!=0)return sample(seed,id,x,z);
         if(id==2){
             double channel=abs(mod(x-177+24*sin(.002*z)+576,1152)-576)-108;
@@ -89,13 +89,67 @@ final class Atlas implements Dynamics.Surface {
     }
     public double ground(double x,double z){return max(SEA,terrain(x,z));}
     public boolean water(double x,double z){return terrain(x,z)<=SEA;}
-    static final class Body {
+    static class Body {
         final double x,y,z,rx,ry,rz;
         final boolean top;
         Body(double x,double y,double z,double w,double h,double l,boolean land){
             this.x=x;this.y=y;this.z=z;rx=w*.5;ry=h*.5;rz=l*.5;top=land;
         }
         boolean near(double east,double south,double r){return abs(east-x)<rx+r&&abs(south-z)<rz+r;}
+        boolean hit(double px,double py,double pz){
+            return abs(py-y)<ry+.126&&near(px,pz,.13);
+        }
+        double floor(double px,double pz){
+            return top&&near(px,pz,.012)?y+ry:Double.NEGATIVE_INFINITY;
+        }
+    }
+    /** A rotated solid shares its orthonormal basis with the mesh builder. */
+    static final class Beam extends Body {
+        final double ux,uy,uz,vx,vy,vz,wx,wz,bx,bz;
+        Beam(double x,double y,double z,double w,double h,double l,double yaw,double incline){
+            super(x,y,z,w,h,l,true);
+            double a=cos(yaw),b=sin(yaw),c=cos(incline),d=sin(incline);
+            ux=a*c;uy=d;uz=b*c;vx=-a*d;vy=c;vz=-b*d;wx=-b;wz=a;
+            bx=abs(ux)*rx+abs(vx)*ry+abs(wx)*rz;
+            bz=abs(uz)*rx+abs(vz)*ry+abs(wz)*rz;
+        }
+        @Override boolean near(double px,double pz,double r){
+            return abs(px-x)<bx+r&&abs(pz-z)<bz+r;
+        }
+        @Override boolean hit(double px,double py,double pz){
+            double dx=px-x,dy=py-y,dz=pz-z;
+            return abs(dx*wx+dz*wz)<rz+.13 && abs(dx*ux+dy*uy+dz*uz)<rx+.13
+                    && abs(dx*vx+dy*vy+dz*vz)<ry+.13;
+        }
+        @Override double floor(double px,double pz){
+            double dx=px-x,dz=pz-z;
+            if(abs(dx*wx+dz*wz)>rz+.001)return Double.NEGATIVE_INFINITY;
+            double along=dx*wz-dz*wx;
+            double v=along*vy,u=-along*uy;
+            double lo=Double.NEGATIVE_INFINITY,hi=Double.POSITIVE_INFINITY;
+            if(abs(uy)<1e-8){if(abs(v)>rx)return lo;}
+            else{
+                double r=rx/abs(uy),k=-v/uy;
+                lo=k-r;hi=k+r;
+            }
+            if(abs(vy)<1e-8){if(abs(u)>ry)return Double.NEGATIVE_INFINITY;}
+            else{
+                double r=ry/abs(vy),k=-u/vy;
+                lo=max(lo,k-r);hi=min(hi,k+r);
+            }
+            return hi>=lo?y+hi:Double.NEGATIVE_INFINITY;
+        }
+        void draw(Mesh m,double ox,double oz,int col,int mat){
+            double x0=x-ox,y0=y,z0=z-oz;
+            for(int side=-1;side<=1;side+=2){
+                m.quad(col,mat,x0+side*(rz*wx-rx*ux)-ry*vx,y0-side*rx*uy-ry*vy,z0+side*(rz*wz-rx*uz)-ry*vz,
+                    side*2*rx*ux,side*2*rx*uy,side*2*rx*uz,2*ry*vx,2*ry*vy,2*ry*vz);
+                m.quad(col,mat,x0+side*(rx*ux+rz*wx)-ry*vx,y0+side*rx*uy-ry*vy,z0+side*(rx*uz+rz*wz)-ry*vz,
+                    -side*2*rz*wx,0,-side*2*rz*wz,2*ry*vx,2*ry*vy,2*ry*vz);
+                m.quad(col,mat,x0+side*(ry*vx+rz*wx)-rx*ux,y0+side*ry*vy-rx*uy,z0+side*(ry*vz+rz*wz)-rx*uz,
+                    2*rx*ux,2*rx*uy,2*rx*uz,-side*2*rz*wx,0,-side*2*rz*wz);
+            }
+        }
     }
     private final LinkedHashMap<Long,ArrayList<Body>> objects=new LinkedHashMap<Long,ArrayList<Body>>(24,.75f,true){
         private static final long serialVersionUID=1L;
@@ -130,8 +184,8 @@ final class Atlas implements Dynamics.Surface {
         double h=ground(x,z);
         candidates(x,z);
         for(int i=0;i<local.size();i++){
-            Body b=local.get(i);double top=b.y+b.ry;
-            if(b.top&&top>h&&y>=top+.08&&b.near(x,z,.012))h=top;
+            double top=local.get(i).floor(x,z);
+            if(top>h&&y>=top+.08)h=top;
         }
         return h;
     }
@@ -139,7 +193,7 @@ final class Atlas implements Dynamics.Surface {
         candidates(x,z);
         for(int i=0;i<local.size();i++){
             Body b=local.get(i);
-            if(abs(y-b.y)<b.ry+.126&&b.near(x,z,.13))return true;
+            if(b.hit(x,y,z))return true;
         }
         return false;
     }

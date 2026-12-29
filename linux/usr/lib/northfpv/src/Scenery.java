@@ -33,7 +33,7 @@ final class Scenery {
     }
     void build(){terrain();objects();}
     private void terrain(){
-        if(a.id==3){paint(0,0,0,SIDE,SIDE,0x5b5d61,3);return;}
+        if(a.id>=3){paint(0,0,0,SIDE,SIDE,0x5b5d61,3);return;}
         int n=lod==0?32:lod==1?16:8;double s=SIDE/(double)n;
         double[][] grid=new double[n+3][n+3];
         boolean wet=false;
@@ -65,7 +65,7 @@ final class Scenery {
         m.v(x,y,z,nx*inv,ny*inv,nz*inv,c,type,x,z);
     }
     void objects(){
-        switch(a.id){case 0:alpine();break;case 1:canyon();break;case 2:port();break;default:city();}
+        switch(a.id){case 0:alpine();break;case 1:canyon();break;case 2:port();break;case 3:city();break;default:new Freestyle(this).build();}
         if(i==0&&j==0)pad();
     }
     void pad(){

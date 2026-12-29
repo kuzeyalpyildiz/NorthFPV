@@ -17,6 +17,7 @@ final class Dynamics {
     final Surface surface;
     double x,y,z,vx,vy,vz,wx,wy,wz,speed,time,alt,heading,rateScale=1,tiltOffset;
     double thrust,sag,wash,windX,windZ,airSpeed,motorLoad,accumulator;
+    double homeX,homeZ;
     double lockX,lockY,lockZ,brakeTime,biasX,biasZ;
     boolean braking,airborne,cut,hover,wait;
     String impact="";
@@ -39,6 +40,7 @@ final class Dynamics {
         Arrays.fill(r,0);r[4]=1;r[0]=r[8]=cos(angle);r[2]=sin(angle);r[6]=-r[2];
     }
     void reset(boolean camera,boolean manual,boolean inhibit){
+        homeX=homeZ=0;
         x=z=vx=vy=vz=wx=wy=wz=speed=time=alt=heading=thrust=sag=wash=airSpeed=motorLoad=accumulator=0;
         y=surface.ground(0,0)+height();level(0);
         bank=climb=drive=peak=lateral=translational=axialFlow=0;
@@ -46,6 +48,10 @@ final class Dynamics {
         Arrays.fill(rpm,0);Arrays.fill(motors,0);
         biasX=biasZ=lockX=lockZ=brakeTime=0;lockY=y+2.5;braking=false;
         rateScale=1;tiltOffset=0;camPitch=race?baseTilt():hover?gimbal:tilt;
+    }
+    void platform(double px,double py,double pz){
+        homeX=lockX=x=px;homeZ=lockZ=z=pz;
+        y=py+height();lockY=y+2.5;
     }
     void setMode(boolean camera){
         if(hover==camera)return;

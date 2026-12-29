@@ -42,7 +42,7 @@ final class Field extends View {
         custom=prefs.getBoolean("custom15",false);race=custom||prefs.getBoolean("rocket",false);hover=!race&&prefs.getBoolean("hover12",false);syncBuild();select(prefs.getInt("scene12",0));
     }
     void select(int region){
-        id=(region+4)%4;f=new Dynamics(new Atlas(id,sess.seed));apply();
+        id=Math.floorMod(region,Atlas.NAMES.length);f=new Dynamics(new Atlas(id,sess.seed));apply();
         prefs.edit().putInt("scene12",id).apply();menu();
     }
     void apply(){
@@ -66,6 +66,7 @@ final class Field extends View {
         page=FLY;freeze=false;msg="";last=System.nanoTime();pointer[0]=pointer[1]=-1;
         if(!radio){Arrays.fill(axes,0);axes[0]=hover?.5f:0;}else packet();
         f.reset(hover,radio&&host.bank.manualArm(),radio);
+        Freestyle.launch(f,id,hangar.launch);
         prefs.edit().putBoolean("hover12",hover).apply();
         frame();postInvalidateOnAnimation();
     }
@@ -346,7 +347,7 @@ final class Field extends View {
             cv.drawColor(0x99101c26);rect(x-217,112,434,248,19,0xfa101821);
             center(Atlas.NAMES[id].toUpperCase(Locale.ROOT)+"    /    "+(custom?"CUSTOM":race?"ROCKET":hover?"HOVER":"FPV ACRO"),x,151,13,LIME);
             txt(crash?f.impact:"Paused",x,203,44,WHITE,display,Paint.Align.CENTER);
-            center("Home  "+distance(hypot(f.x,f.z))+"      •      Flight  "+(int)f.time+" s",x,244,15,MUTED);
+            center("Home  "+distance(hypot(f.x-f.homeX,f.z-f.homeZ))+"      •      Flight  "+(int)f.time+" s",x,244,15,MUTED);
             button(x-185,278,113,54,"Menu",false);
             if(crash)button(x-61,278,246,54,"Fly again",true);
             else{button(x-61,278,113,54,"Reset",false);button(x+63,278,122,54,"Resume",true);}

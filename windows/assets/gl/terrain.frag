@@ -123,6 +123,35 @@ void main(){
         base+=vec3(.06,.085,.018)*pow(max(0.,dot(d,sun)),5.)*leaf;
         if(weather==5)base=mix(base,vec3(.89,.93,.98),smoothstep(.36,.61,leaf)*uv.y);
         lit=.3+.39*uv.y;ambient=.48;
+    }else if(mat==12||mat==13||mat==16){
+        // World-space stains stay continuous across stacked slabs and separate braces.
+        vec2 plane=abs(geo.y)>.7?p.xz:(abs(geo.x)>.7?p.zy:p.xy);
+        vec3 stain=texture(concrete,plane*.16).rgb;
+        vec3 grit=texture(gravel,plane*.064).rgb;
+        float weathering=.68+stain.r*.5+grit.g*.15;
+        base*=weathering;
+        if(mat==12){
+            vec2 tile=fract(plane/vec2(3.,2.));
+            float seam=min(min(tile.x,1.-tile.x),min(tile.y,1.-tile.y));
+            float bolt=length(abs(tile-.5)-vec2(.42,.38));
+            base*=.86+.14*smoothstep(.001,.008,seam);
+            base*=.72+.28*smoothstep(.005,.013,bolt);
+            base*=.69+.31*smoothstep(.0,2.6,p.y);
+        }else if(mat==13){
+            float oxide=smoothstep(.48,.77,stain.g+grit.r*.21);
+            base=mix(base,base*vec3(.65,.49,.44),oxide*.8);
+            shine=.28;
+        }else{
+            vec2 wall=plane*vec2(2.,5.);
+            wall.x+=.5*mod(floor(wall.y),2.);
+            vec2 f=fract(wall);
+            base*=.86+.22*jitter(floor(wall));
+            float mortar=1.-smoothstep(.015,.068,min(f.x,f.y));
+            base=mix(base,vec3(.59,.53,.45),mortar*(1.-smoothstep(12.,55.,depth)));
+        }
+    }else if(mat==15){
+        float stripe=fract((uv.x+uv.y*.73)*1.32);
+        base=mix(vec3(.055,.068,.083),tint,smoothstep(.48,.52,stripe));
     }else if(mat==10){
         vec3 c=texture(concrete,uv/6.).rgb;
         base*=vec3(.47)+.69*c;
@@ -152,6 +181,8 @@ void main(){
     vec3 color=base*(ambient*hemi+lightAmount*lit*sunlight*.76);
     color+=lightAmount*(extra+shine*pow(max(0.,dot(reflect(d,n),sun)),54.)*sunlight);
     if(!cloud)color+=sunlight*pow(max(dot(d,sun),0.),9.)*.24*(mist+.06);
+    if(mat==14)color=mix(tint*1.19,vec3(1.),.14);
+    if(region>=4&&geo.y<-.7&&mat!=14)color+=base*.16;
     color=mix(color,airTint(),mist*(cloud?.99:.87));
     color=mix(color,distanceColor(d),fog);
     frag=vec4(finishLight(color,depth),1.);

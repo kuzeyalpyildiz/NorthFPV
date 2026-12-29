@@ -1,11 +1,61 @@
-NORTHFPV 3.0   /   FLIGHT GUIDE
+NORTHFPV 3.1   /   FREESTYLE
 
-First flight
-  Select World, choose a region and weather, press Random and then
-  Use this world. Select an aircraft and Start flight. A good sunset
-  run is Alpine Lake, seed 471923, Golden hour. For misty city dives
-  try Glass District with Snow or Fog. The four small pictures are
-  reference views. The Fly page previews your selected world.
+Open World > Freestyle. Select a site and press Use this world.
+On Fly, choose a launch pad along the bottom, then Start flight.
+Each pad shows a short route suggestion. Reset returns you to that pad.
+The HUD arrow and distance point to the selected pad. There are no
+checkpoints, countdowns or mandatory paths. All structures are open to
+explore at any time. Return to World > Open world for the original maps.
+
+For a first pass use Clear and zero Base wind. Hover is useful for scouting,
+but its altitude hold cannot follow a steep dive for you. Choose FPV Acro
+or Custom > Freestyle and use the onboard camera for manual tricks.
+On desktop, C toggles the camera and R resets by default.
+The central course stays fixed. Seeds change the surrounding blocks and
+yard structures. The numbered signs identify the floors or outlets.
+
+FOUNDRY 09   /   Steel mill
+  Ground     Enter beneath the striped lintel. Hold about 3 m above the
+             yard to thread the 16 m pipe and pass below both catwalks.
+  Stack      Climb above the gold lip and drop through the hollow red
+             chimney. Turn out between its four piers below 6 m.
+  Precision  Thread four illuminated apertures. Go left and up, right
+             and down, then left and up again. The third opening is
+             1.86 m square. The roof has open sections for power loops.
+
+HIGHLINE   /   Twin construction towers
+  Ground     Fly the central slot and try a sideways pass through the
+             truss bridges at 8, 24, 40 and 56 m.
+  Roof       From the 84 m pad, follow the yellow arrows. Drop down the
+             5 m square lift shaft and exit through the open ground floor.
+             The upper core walls also have transfer openings.
+  Precision  Follow the east scaffold. At roughly 2.5 m, pass right
+             of the first red diagonal and then left of the next.
+             Eight sets of braces alternate at six-metre intervals.
+
+SPIRAL PARK   /   Multi-storey garage
+  Ground     Enter low at about 1 m. Cross the central well. At the far
+             side, turn right and climb the descending-looking edge of
+             the teal spiral. Each lap rises 4 m. The full ramp has six
+             turns and serves the open decks on the outside.
+  Top deck   Fly forward off the 24 m deck, descend inside the teal rails,
+             then turn out through a bay. Try the side bridges.
+  Precision  Follow the red rails up the outside service ramp. Stay
+             roughly 1 m above the incline under three beams. Split
+             around the striped pillar and turn onto the bridge.
+
+FLOODGATE   /   Dry spillway
+  Ground     Aim for the cyan barrel at about 5 m. Fly through the
+             intake chamber and out of the second barrel.
+  Crest      Pass below the lintel about 3 m above the pad, drop through
+             the cyan rings, then turn out between 1 and 9 m above ground.
+  Precision  Pass left through the first sluice, up and right through
+             the second and down and left through the third. Recenter
+             for the gap between the two red bars in the yellow port.
+
+Technical checks sample routes geometrically. Flying a line at speed
+depends on the pilot, vehicle and chosen rates. Collision clearance
+uses the simulator's fixed contact envelope for each drone.
 
 World generation
   Seed 000000 keeps the classic layouts. Change individual digits with
@@ -13,7 +63,7 @@ World generation
   seed and conditions to repeat a route in this release. The endless
   terrain streams around you. Java builds meshes and obstacles from
   native Rust height samples, noise fields and seeded tile values.
-  The city terrain stays flat while towers, parks and details vary.
+  The original city terrain stays flat while towers, parks and details vary.
   Some landmarks, port infrastructure, roads and launch pads stay fixed.
   If the native library cannot load the app shows Classic terrain only.
 

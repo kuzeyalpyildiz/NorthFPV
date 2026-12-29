@@ -1,10 +1,10 @@
 pkgname = northfpv
 pkgbase = northfpv
-pkgver = 3.0.0-1
+pkgver = 3.1.0-1
 pkgdesc = Offline drone simulator with four flight profiles
-builddate = 1798478313
+builddate = 1798486810
 packager = NorthFPV
-size = 22227333
+size = 22704297
 arch = x86_64
 license = MIT
 depend = java-runtime>=17

@@ -65,6 +65,10 @@ final class Landscape {
             if(id==1){x=14;y=98;z=36;aim(.01,-.42);}
             if(id==2){x=-8;y=35;z=82;aim(-.20,-.12);}
             if(id==3){x=-12;y=88;z=17;aim(-.15,-.32);}
+            if(id==4){x=21;y=18;z=26;aim(.08,-.20);}
+            if(id==5){x=25;y=95;z=26;aim(.11,-.52);}
+            if(id==6){x=32;y=35;z=7;aim(.30,-.46);}
+            if(id==7){x=19;y=20;z=28;aim(.10,-.09);}
         }
         void follow(Dynamics f,boolean outside){
             if(f.race){chase(f,outside);return;}
@@ -280,8 +284,8 @@ final class Landscape {
         glBindFramebuffer(GL_FRAMEBUFFER,0);
     }
     void reflect(){
-        boolean road=cam.weather==4&&(cam.id==3||cam.id==0);
-        boolean enabled=canReflect&&cam.quality==2&&cam.y<350&&(cam.id!=3||road);
+        boolean road=cam.weather==4&&(cam.id>=3||cam.id==0);
+        boolean enabled=canReflect&&cam.quality==2&&cam.y<350&&(cam.id<3||road);
         float plane=road?0:-3;
         glActiveTexture(GL_TEXTURE0+7);
         if(enabled){
@@ -313,7 +317,7 @@ final class Landscape {
     }
     private void common(int p){
         glUseProgram(p);glUniform3fv(loc(p,"sun"),sun);
-        glUniform3fv(loc(p,"haze"),haze[cam.id]);
+        glUniform3fv(loc(p,"haze"),haze[min(cam.id,3)]);
         glUniform1f(loc(p,"offset"),offset);glUniform1i(loc(p,"region"),cam.id);
         glUniform1f(loc(p,"fogEnd"),end);
         glUniform1i(loc(p,"weather"),cam.weather);glUniform1i(loc(p,"quality"),cam.quality);

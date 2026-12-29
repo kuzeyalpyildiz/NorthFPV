@@ -46,3 +46,8 @@ PASS scenery, mesh and flight tests
 PASS seeded meshes, collisions and launches. Matched 32352 repeat terrain samples.
 PASS native random seed range, keyboard swaps, touch modes, curve clipping, tuning
 PASS World and Controls screens, profile roundtrip, throttle endpoints, weather gusts
+Foundry 09: 1009 volumes, 13036 triangles
+Highline: 1812 volumes, 23294 triangles
+Spiral Park: 1771 volumes, 22326 triangles
+Floodgate: 1589 volumes, 20154 triangles
+PASS 12 approaches, six seeds, 153972 path samples plus launch, beam and menu checks
