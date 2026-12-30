@@ -1,6 +1,6 @@
 pkgname = northfpv
 pkgbase = northfpv
-pkgver = 3.3.0-1
+pkgver = 3.4.1-1
 pkgdesc = Offline drone simulator with four flight profiles
 builddate = 1798548892
 packager = NorthFPV

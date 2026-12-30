@@ -398,7 +398,7 @@ public class Desktop {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         GLFWVidMode screen=glfwGetVideoMode(glfwGetPrimaryMonitor());
         int width=max(640,min(1280, min(screen.width()-100,(screen.height()-110)*16/9)));
-        win=glfwCreateWindow(width,width*9/16,"NorthFPV 3.3",0,0);
+        win=glfwCreateWindow(width,width*9/16,"NorthFPV hotfix",0,0);
         if(win==0)throw new IOException("OpenGL 3.3 required. Install your graphics driver.");
         glfwSetWindowSizeLimits(win,640,360,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwMakeContextCurrent(win);glfwSwapInterval(1);org.lwjgl.opengl.GL.createCapabilities();glBindVertexArray(glGenVertexArrays());
