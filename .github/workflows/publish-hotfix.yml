@@ -1,0 +1,82 @@
+name: Publish NorthFPV hotfix
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-hotfix.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.before == '16b541f559877f4697798bb2e3a47862a11165cd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 16b541f559877f4697798bb2e3a47862a11165cd
+          persist-credentials: false
+      - name: Package latest platforms
+        run: |
+          set -euo pipefail
+          out=$PWD/out
+          mkdir out
+          python3 builds/restore.py
+          cp builds/NorthFPV-hotfix.apk out/
+          bash windows/build.sh
+          bash linux/usr/lib/northfpv/build.sh
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-H windowsgui -s -w" -o windows/NorthFPV.exe windows/launcher.go
+          curl --retry 4 -fsSL 'https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse' -o /tmp/jre.zip
+          unzip -q /tmp/jre.zip -d /tmp/winjre
+          mv /tmp/winjre/* windows/runtime
+          for f in runtime/bin/javaw.exe classes/studio/north/fpv/Desktop.class lib/lwjgl-3.3.3.jar assets/gl/terrain.vert northmap.dll; do test -s "windows/$f"; done
+          (cd windows && zip -qr "$out/NorthFPV-hotfix-Windows-x64.zip" .)
+          unzip -tq out/*.zip
+          d=linux
+          chmod +x "$d/usr/bin/northfpv"
+          mkdir -p deb/DEBIAN
+          cp packaging/deb/DEBIAN/control deb/DEBIAN/
+          cp -a "$d/usr" deb/
+          dpkg-deb --root-owner-group -Zxz -z3 --build deb "$out/northfpv-hotfix-amd64.deb"
+          cp packaging/arch/.PKGINFO "$d/"
+          cd "$d"
+          sed -i "s/^size = .*/size = $(du -sb usr |cut -f1)/;s/^builddate = .*/builddate = $(date +%s)/" .PKGINFO
+          python - <<'PY'
+          from pathlib import Path
+          import gzip,hashlib
+          lines=['#mtree','/set uid=0 gid=0']
+          for p in [Path('.PKGINFO'),Path('usr')]+sorted(Path('usr').rglob('*')):
+           s=p.stat()
+           row='./%s time=%d mode=%o '%(p,int(s.st_mtime),s.st_mode&511)
+           if p.is_dir(): row+='type=dir'
+           else:
+            data=p.read_bytes()
+            row+='type=file size=%d md5digest=%s sha256digest=%s'%(len(data),hashlib.md5(data).hexdigest(),hashlib.sha256(data).hexdigest())
+           lines.append(row)
+          with gzip.open('.MTREE','wb') as f:f.write(('\n'.join(lines)+'\n').encode())
+          PY
+          tar --owner=0 --group=0 --numeric-owner --zstd -cf "$out/northfpv-hotfix-x86_64.pkg.tar.zst" .PKGINFO .MTREE usr
+          tar --owner=0 --group=0 --numeric-owner --transform="s,^usr,NorthFPV-hotfix/usr," -czf "$out/NorthFPV-hotfix-Linux-x86_64.tar.gz" usr
+          
+          jlink --add-modules java.desktop,java.prefs,java.logging,jdk.unsupported,java.management,java.naming,java.net.http,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages --output usr/lib/northfpv/runtime
+          ln -sfn usr/bin/northfpv AppRun
+          ln -sfn northfpv.png .DirIcon
+          command -v mksquashfs || (sudo apt-get update -qq && sudo apt-get install -y squashfs-tools)
+          curl --retry 4 -fsSL https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o ../runtime
+          mksquashfs . ../app.sq -all-root -noappend -comp zstd -no-progress -e .MTREE .PKGINFO
+          cat ../runtime ../app.sq > "$out/NorthFPV-hotfix-x86_64.AppImage"
+          chmod +x "$out"/*.AppImage
+          cd "$out"
+          ./NorthFPV-hotfix-x86_64.AppImage --appimage-extract-and-run --version
+          sha256sum * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          sha256sum -c SHA256SUMS
+      - name: Publish and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create hotfix out/* --draft --target 16b541f559877f4697798bb2e3a47862a11165cd --title hotfix --notes-file release-notes/hotfix.md
+          gh release download hotfix -D check
+          diff -qr out check
+          gh release edit hotfix --draft=false --latest
+          gh release view hotfix --json assets,url
