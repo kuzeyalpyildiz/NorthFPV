@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: northfpv-desktop-backfill
+concurrency:
+  group: northfpv-desktop-backfill
+  cancel-in-progress: true
 jobs:
   desktop:
     if: github.repository == 'kuzeyalpyildiz/NorthFPV' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -57,7 +59,7 @@ jobs:
             curl -fsSL --retry 4 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o runtime
             echo '18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0  linux.tgz' | sha256sum -c -
             echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime' | sha256sum -c -
-            sudo apt-get update -qq && sudo apt-get install -y squashfs-tools libarchive-tools
+            if ! command -v mksquashfs || ! command -v bsdtar; then sudo apt-get update -qq; sudo apt-get install -y squashfs-tools libarchive-tools; fi
           fi
       - name: Build and check Windows x64
         run: |
